@@ -350,6 +350,8 @@ const EventsPage = {
         const subtitle = isPv ? d.title || "" : d.path || "";
         const shortSession = (e.session_id || "").substring(0, 8);
         const country = d.country || "";
+        // Same "Country, City" label as the Sessions tab
+        const location = country && d.city ? `${country}, ${d.city}` : country;
 
         // Custom payload for non-pv events
         const customPayload = {};
@@ -377,7 +379,7 @@ const EventsPage = {
                     <span>${this.esc(shortSession)}</span>
                  </span>`,
           country
-            ? `<span class="journey-step-dur">${Icons.getCountryFlag(d.country_code || "UN", { size: 12 })} <span>${this.esc(country)}</span></span>`
+            ? `<span class="journey-step-dur">${Icons.getCountryFlag(d.country_code || "UN", { size: 12 })} <span>${this.esc(location)}</span></span>`
             : "",
           d.browser
             ? `<span class="journey-step-dur">${Icons.getBrowserIcon(d.browser, 13)} <span>${this.esc(d.browser)}</span></span>`
