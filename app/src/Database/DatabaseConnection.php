@@ -106,7 +106,7 @@ final class DatabaseConnection
         // Remote connectors are shared, so physical table names stay isolated
         // per website just as they are with individual SQLite files.
         $prefix = 'ml_' . preg_replace('/[^a-z0-9_]/', '_', strtolower($this->siteId)) . '_';
-        foreach (['user_activity', 'bot_activity', 'rate_limits', 'funnels'] as $table) {
+        foreach (['user_activity', 'bot_activity', 'rate_limits', 'funnels', 'annotations'] as $table) {
             $sql = preg_replace('/\b' . $table . '\b/i', $prefix . $table, $sql);
         }
         $sql = preg_replace_callback("/json_extract\(([^,]+),\s*('\\$[^']*')\)/i", static fn($m) => "JSON_UNQUOTE(JSON_EXTRACT({$m[1]}, {$m[2]}))", $sql);

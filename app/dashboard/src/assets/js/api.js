@@ -230,6 +230,33 @@ const Api = {
     return data;
   },
 
+  /** The notes pinned to a website's traffic chart (posts, newsletters…). */
+  async getAnnotations(siteId = "") {
+    const params = new URLSearchParams({ site_id: siteId || window.App?.currentSiteId || "" });
+    const res = await apiFetch(`${this.base}/annotations.php?${params}`);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+    return data.annotations || [];
+  },
+
+  async saveAnnotation(annotation, siteId = "") {
+    const res = await apiFetch(`${this.base}/annotations.php`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ site_id: siteId || window.App?.currentSiteId, ...annotation }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  },
+
+  async deleteAnnotation(id, siteId = "") {
+    const params = new URLSearchParams({ id, site_id: siteId || window.App?.currentSiteId });
+    const res = await apiFetch(`${this.base}/annotations.php?${params}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  },
+
   async getSites() {
     const res = await apiFetch(`${this.base}/sites.php`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

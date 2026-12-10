@@ -4304,6 +4304,7 @@ html.nav-compact .demo-mode-cta span {
 .guest-mode #btnCreateFunnel,
 .guest-mode #btnCreateFirstFunnel,
 .guest-mode .funnel-actions,
+.guest-mode #btnAddChartNote,
 .guest-mode #trackingModeNotice {
     display: none !important;
 }

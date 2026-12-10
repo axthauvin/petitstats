@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Petitstats\Importers;
 
 use InvalidArgumentException;
+use Petitstats\Analytics\Annotations;
 use Petitstats\Analytics\SavedFunnels;
 use Petitstats\Database\DatabaseConnection;
 use Petitstats\Database\Schema;
@@ -170,6 +171,7 @@ class PetitstatsImporter extends BaseImporter
             $visits = $this->copyVisits($source, $db, $targetId, $cutoff);
             $blocked = $this->copyBlocked($source, $db, $cutoff);
             $funnels = $this->copyFunnels($source, $db);
+            $annotations = $this->copyAnnotations($source, $db);
         } finally {
             $this->finishBulkInsert($db);
             $this->closeSiteDatabase($source);
@@ -184,6 +186,7 @@ class PetitstatsImporter extends BaseImporter
             ...$visits,
             'blocked' => $blocked,
             'funnels' => $funnels,
+            'annotations' => $annotations,
         ];
     }
 
@@ -307,6 +310,36 @@ class PetitstatsImporter extends BaseImporter
             $insert->bindValue(':name', $row['name'], SQLITE3_TEXT);
             $insert->bindValue(':kind', $row['kind'], SQLITE3_TEXT);
             $insert->bindValue(':steps', $row['steps'], SQLITE3_TEXT);
+            $insert->bindValue(':created', $row['created_at'] ?? gmdate('Y-m-d H:i:s'), SQLITE3_TEXT);
+            $insert->execute();
+            $count++;
+        }
+        return $count;
+    }
+
+    /** Copies the chart notes the website does not have yet (archives made before notes existed have none). */
+    private function copyAnnotations(SQLite3 $source, DatabaseConnection $db): int
+    {
+        Annotations::ensureTable($db);
+        $key = static fn(array $row): string => $row['occurred_at'] . '|' . $row['network'] . '|' . ($row['url'] ?? '') . '|' . ($row['note'] ?? '');
+        $known = [];
+        $result = $db->query('SELECT occurred_at, network, url, note FROM annotations');
+        while ($result !== false && ($row = $result->fetchArray(SQLITE3_ASSOC)) !== false) {
+            $known[$key($row)] = true;
+        }
+
+        $count = 0;
+        $insert = $db->prepare('INSERT INTO annotations (occurred_at, network, url, note, created_at) VALUES (:at, :network, :url, :note, :created)');
+        $result = @$source->query('SELECT occurred_at, network, url, note, created_at FROM annotations ORDER BY id');
+        while ($result !== false && ($row = $result->fetchArray(SQLITE3_ASSOC)) !== false) {
+            if (isset($known[$key($row)])) {
+                continue;
+            }
+            $known[$key($row)] = true;
+            $insert->bindValue(':at', $row['occurred_at'], SQLITE3_TEXT);
+            $insert->bindValue(':network', in_array($row['network'], Annotations::NETWORKS, true) ? $row['network'] : 'other', SQLITE3_TEXT);
+            $insert->bindValue(':url', $row['url'], $row['url'] === null ? SQLITE3_NULL : SQLITE3_TEXT);
+            $insert->bindValue(':note', $row['note'], $row['note'] === null ? SQLITE3_NULL : SQLITE3_TEXT);
             $insert->bindValue(':created', $row['created_at'] ?? gmdate('Y-m-d H:i:s'), SQLITE3_TEXT);
             $insert->execute();
             $count++;

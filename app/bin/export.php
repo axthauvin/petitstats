@@ -21,7 +21,7 @@ if (isset($options['help'])) {
     echo "Usage: php bin/export.php [--site <id>] [--format archive|csv|json] [--output <file.zip>]\n\n";
     echo "  --site <id>      Website to export. Every website when left out\n";
     echo "  --format <name>  archive (default): to move the websites to another Petitstats, SQLite or MySQL\n";
-    echo "                   csv or json: the visits, blocked requests and funnels, to read elsewhere\n";
+    echo "                   csv or json: the visits, blocked requests, funnels and chart notes, to read elsewhere\n";
     echo "  --output <path>  Where to write the ZIP file. Defaults to the current folder\n\n";
     exit(0);
 }
