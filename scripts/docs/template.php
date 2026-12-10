@@ -72,7 +72,7 @@ function docs_page(array $page, array $pages, ?array $previous, ?array $next, ar
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/docs/_static/docs.css">
-<script defer src="https://minilytics.axthauvin.fr/petitstats.js" data-site-id="petitstats_landing" data-site-key="2211ebf1d2edb11b201de997cfaf48cd1dee0ed231bace06" data-privacy-mode="strict"></script>
+<script defer src="https://petitstats.axthauvin.fr/petitstats.js" data-site-id="minilytics_landing" data-site-key="2211ebf1d2edb11b201de997cfaf48cd1dee0ed231bace06" data-privacy-mode="strict"></script>
 <script defer src="/docs/_static/docs.js"></script>
 </head>
 <body>
