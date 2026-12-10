@@ -665,7 +665,7 @@ const SettingsPage = {
         <div class="mcp-access-row">
           <span class="mcp-access-icon">${this.mcpIcon(icon, 18)}</span>
           <div class="mcp-access-text"><div class="mcp-access-title">${title}</div><span>${meta}</span></div>
-          <label class="mcp-access-write" title="Let it create and edit funnels, goals and journeys. It can never delete anything."><input type="checkbox" ${access}> Can edit funnels</label>
+          <label class="mcp-access-write" title="Let it create and edit funnels, goals and journeys, and pin notes to the traffic chart. It can never delete anything."><input type="checkbox" ${access}> Can edit funnels and notes</label>
           ${action}
         </div>`;
       const access = (key, value, canWrite) => `data-allow-write="${key}" data-key="${value}"${canWrite ? ' checked' : ''}`;
@@ -701,13 +701,13 @@ const SettingsPage = {
     button.disabled = false;
   },
 
-  /** Lets a connected assistant or a token edit funnels, goals and journeys, or takes it back. */
+  /** Lets a connected assistant or a token edit funnels and chart notes, or takes it back. */
   async allowWrite(input) {
     const { allowWrite: key, key: value } = input.dataset;
     input.disabled = true;
     try {
       await Api.accessTokens('PATCH', { [key]: key === 'id' ? Number(value) : value, can_write: input.checked });
-      this.setApiFeedback(input.checked ? 'This connection can now create and edit funnels, goals and journeys.' : 'This connection can only read your analytics again.', 'success');
+      this.setApiFeedback(input.checked ? 'This connection can now create and edit funnels, and pin notes to the traffic chart.' : 'This connection can only read your analytics again.', 'success');
     } catch (error) { input.checked = !input.checked; this.setApiFeedback(error.message, 'error'); }
     input.disabled = false;
   },

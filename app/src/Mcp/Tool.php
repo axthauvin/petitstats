@@ -8,7 +8,7 @@ use Closure;
 
 /**
  * Defines a MCP tool. Tools read the analytics, except the few that save
- * funnels, goals and journeys ($writes): those only run for a connection the
+ * funnels, goals, journeys and chart notes ($writes): those only run for a connection the
  * user allowed to edit, and no tool ever deletes anything. A tool with a $view
  * names the `ui://` page that assistants supporting MCP Apps display with its
  * result, such as a chart.

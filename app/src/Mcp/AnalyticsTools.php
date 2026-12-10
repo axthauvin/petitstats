@@ -7,6 +7,7 @@ namespace Petitstats\Mcp;
 use Closure;
 use InvalidArgumentException;
 use Petitstats\Analytics\AnalyticsFilters;
+use Petitstats\Analytics\Annotations;
 use Petitstats\Analytics\Period;
 use Petitstats\Analytics\SavedFunnels;
 use Petitstats\Analytics\SiteAnalytics;
@@ -19,8 +20,9 @@ use Petitstats\Sites\SiteRegistry;
  *
  * Every report tool shares the same `site_id`, period and filter arguments and
  * reads its numbers from SiteAnalytics: exposing a new report is one more
- * entry in all(). create_funnel and update_funnel are the only tools that
- * write; McpServer runs them for connections allowed to edit. The tools with a
+ * entry in all(). create_funnel, update_funnel and create_annotation are the
+ * only tools that write; McpServer runs them for connections allowed to edit,
+ * and none of them deletes anything. The tools with a
  * chart point to CHARTS, the page assistants supporting MCP Apps display.
  */
 final class AnalyticsTools
@@ -196,6 +198,12 @@ final class AnalyticsTools
                 ],
                 view: self::CHARTS,
             ),
+            self::report(
+                'get_annotations',
+                'Chart notes',
+                'Notes pinned to the traffic chart in the period, oldest first: when something happened that may explain the traffic, such as a post on a social network, a newsletter or a release, with its network, link and text. Read them next to get_timeseries to explain a peak. Filters do not apply to them.',
+                static fn(SiteAnalytics $analytics): array => ['annotations' => self::annotations($analytics)],
+            ),
             self::write(
                 'create_funnel',
                 'Create a funnel, goal or journey',
@@ -206,9 +214,9 @@ final class AnalyticsTools
                     'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'Steps in order, e.g. [{"page": "/pricing"}, {"event": "Signup"}]. One step for a goal, the entry then the exit for a journey.'],
                 ],
                 ['name', 'steps'],
-                static function (DatabaseConnection $db, array $saved, array $args): array {
-                    $funnel = self::newFunnel($saved, $args);
-                    return ['id' => SavedFunnels::save($db, null, $funnel['name'], $funnel['kind'], $funnel['steps'])] + $funnel;
+                static function (DatabaseConnection $db, string $siteId, array $args): array {
+                    $funnel = self::newFunnel(self::savedFunnels($db, $siteId), $args);
+                    return self::savedFunnel(['id' => SavedFunnels::save($db, null, $funnel['name'], $funnel['kind'], $funnel['steps'])] + $funnel);
                 },
             ),
             self::write(
@@ -221,20 +229,39 @@ final class AnalyticsTools
                     'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'New steps in order, e.g. [{"page": "/pricing"}, {"event": "Signup"}]. One step for a goal, the entry then the exit for a journey.'],
                 ],
                 ['id'],
-                static function (DatabaseConnection $db, array $saved, array $args): array {
-                    $funnel = self::editedFunnel($saved, $args);
+                static function (DatabaseConnection $db, string $siteId, array $args): array {
+                    $funnel = self::editedFunnel(self::savedFunnels($db, $siteId), $args);
                     SavedFunnels::save($db, $funnel['id'], $funnel['name'], $funnel['kind'], $funnel['steps']);
-                    return $funnel;
+                    return self::savedFunnel($funnel);
+                },
+            ),
+            self::write(
+                'create_annotation',
+                'Pin a note to the traffic chart',
+                'Pins a note to the traffic chart of the dashboard, for everyone in this workspace: something that happened and may explain the traffic, such as a post on a social network, a newsletter or a release. It needs a link, a short text, or both. Check the existing ones with get_annotations first so the same note is not added twice, and tell the user what you pinned. Only works when the user allowed this connection to edit. Notes cannot be changed or deleted from here: the user does it in the dashboard.',
+                [
+                    'occurred_at' => ['type' => 'string', 'description' => 'When it happened, in UTC: "YYYY-MM-DD HH:MM", "YYYY-MM-DDTHH:MM:SSZ" or just "YYYY-MM-DD". Defaults to now.'],
+                    'network' => ['type' => 'string', 'enum' => Annotations::NETWORKS, 'default' => 'other', 'description' => 'Where it happened, which picks the icon drawn on the chart.'],
+                    'url' => ['type' => 'string', 'maxLength' => Annotations::MAX_URL, 'description' => 'Link to the post, newsletter or page, e.g. "https://www.linkedin.com/posts/...".'],
+                    'note' => ['type' => 'string', 'maxLength' => Annotations::MAX_NOTE, 'description' => 'Short text shown on the chart, e.g. "Launch post on LinkedIn".'],
+                ],
+                [],
+                static function (DatabaseConnection $db, string $siteId, array $args): array {
+                    $network = isset($args['network']) ? self::choice($args, 'network', Annotations::NETWORKS) : 'other';
+                    $id = Annotations::save($db, null, self::annotationDate($args), $network, self::text($args, 'url') ?? '', self::text($args, 'note') ?? '');
+                    $saved = array_values(array_filter(Annotations::all($db), static fn(array $note): bool => $note['id'] === $id));
+                    return self::annotation($saved[0]);
                 },
             ),
         ];
     }
 
     /**
-     * A tool saving a funnel, goal or journey of one website. The handler gets
-     * the website's database, its saved funnels, and returns the saved one.
+     * A tool saving something on one website: a funnel, goal or journey, or a
+     * chart note. The handler gets the website's database and ID, and returns
+     * what it saved.
      *
-     * @param Closure(DatabaseConnection, list<array{id: int, name: string, kind: string, steps: list<array<string, string>>}>, array<string, mixed>): array{id: int, name: string, kind: string, steps: list<array<string, string>>} $save
+     * @param Closure(DatabaseConnection, string, array<string, mixed>): array<string, mixed> $save
      * @param array<string, array<string, mixed>> $properties arguments added to site_id
      * @param list<string> $required
      */
@@ -243,13 +270,56 @@ final class AnalyticsTools
         $siteProperty = ['site_id' => self::sharedProperties()['site_id']];
         return new Tool($name, $title, $description, $siteProperty + $properties, $required, static function (array $args) use ($save): array {
             $siteId = SiteRegistry::requireId(self::siteId($args));
-            $db = Connections::forSite($siteId);
-            $funnel = $save($db, (new SiteAnalytics($db, $siteId, Period::from('7d')))->savedFunnels(), $args);
-            return [
-                'site_id' => $siteId,
-                'saved' => ['id' => $funnel['id'], 'name' => $funnel['name'], 'kind' => $funnel['kind'], 'steps' => array_map(static fn(array $step): string => self::describeStep($step), $funnel['steps'])],
-            ];
+            return ['site_id' => $siteId, 'saved' => $save(Connections::forSite($siteId), $siteId, $args)];
         }, true);
+    }
+
+    /** @return list<array{id: int, name: string, kind: string, steps: list<array<string, string>>}> */
+    private static function savedFunnels(DatabaseConnection $db, string $siteId): array
+    {
+        return (new SiteAnalytics($db, $siteId, Period::from('7d')))->savedFunnels();
+    }
+
+    /** @param array{id: int, name: string, kind: string, steps: list<array<string, string>>} $funnel */
+    private static function savedFunnel(array $funnel): array
+    {
+        return ['id' => $funnel['id'], 'name' => $funnel['name'], 'kind' => $funnel['kind'], 'steps' => array_map(static fn(array $step): string => self::describeStep($step), $funnel['steps'])];
+    }
+
+    /** The chart notes of the period, oldest first. */
+    private static function annotations(SiteAnalytics $analytics): array
+    {
+        $inPeriod = array_filter(
+            Annotations::all(Connections::forSite($analytics->siteId)),
+            static fn(array $note): bool => $note['timestamp'] >= $analytics->period->start && $note['timestamp'] <= $analytics->period->end,
+        );
+        return array_values(array_map([self::class, 'annotation'], $inPeriod));
+    }
+
+    /** @param array{id: int, timestamp: int, network: string, url: string, note: string} $note */
+    private static function annotation(array $note): array
+    {
+        return ['id' => $note['id'], 'occurred_at' => gmdate('c', $note['timestamp']), 'network' => $note['network'], 'url' => $note['url'], 'note' => $note['note']];
+    }
+
+    /**
+     * When a new note happened, as Annotations stores it: UTC, with or without a
+     * time, an ISO "Z" or "+00:00" suffix, or now when it is left out.
+     */
+    private static function annotationDate(array $args): string
+    {
+        $value = self::text($args, 'occurred_at');
+        if ($value === null) {
+            return gmdate('Y-m-d H:i:s');
+        }
+        $value = (string) preg_replace('/(Z|[+-]00:?00)$/i', '', $value);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value . ' 00:00';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/', $value)) {
+            throw new InvalidArgumentException('occurred_at must be a UTC date and time such as "2026-12-10 09:30", "2026-12-10T09:30:00Z" or "2026-12-10".');
+        }
+        return $value;
     }
 
     /**

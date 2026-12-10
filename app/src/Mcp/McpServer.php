@@ -32,7 +32,7 @@ final class McpServer
 
     /**
      * @param list<Tool> $tools
-     * @param bool $canWrite whether the connection may run the tools that save funnels
+     * @param bool $canWrite whether the connection may run the tools that save funnels and chart notes
      */
     public function __construct(array $tools, private readonly bool $canWrite = false)
     {
@@ -91,7 +91,7 @@ final class McpServer
             'protocolVersion' => in_array($requested, self::PROTOCOL_VERSIONS, true) ? $requested : self::PROTOCOL_VERSIONS[0],
             'capabilities' => ['tools' => ['listChanged' => false], 'resources' => ['listChanged' => false]],
             'serverInfo' => ['name' => 'petitstats', 'title' => 'Petitstats', 'version' => self::VERSION],
-            'instructions' => 'Access to the web analytics of this Petitstats instance. Call list_sites first, then pass a site_id to the other tools. Periods default to the last 7 days; dates are in UTC. Every tool reads, except create_funnel and update_funnel, which save funnels, goals and journeys in the dashboard when the user allowed this connection to edit. Before saving one, show it with preview_funnel so the user can check it. Nothing can be deleted.',
+            'instructions' => 'Access to the web analytics of this Petitstats instance. Call list_sites first, then pass a site_id to the other tools. Periods default to the last 7 days; dates are in UTC. Every tool reads, except create_funnel and update_funnel, which save funnels, goals and journeys in the dashboard, and create_annotation, which pins a note to the traffic chart, when the user allowed this connection to edit. Before saving a funnel, show it with preview_funnel so the user can check it. Nothing can be deleted.',
         ];
     }
 
@@ -102,7 +102,7 @@ final class McpServer
             return self::error($id, -32602, 'Unknown tool: ' . (is_string($params['name'] ?? null) ? $params['name'] : ''));
         }
         if ($tool->writes && !$this->canWrite) {
-            return $this->result($id, ['content' => [['type' => 'text', 'text' => 'This connection can only read the analytics: nothing was saved. Ask the user to allow it to edit funnels, goals and journeys: in Petitstats, open Settings → AI assistants, find this assistant under Authorized access, turn on "Can edit funnels", then try again.']], 'isError' => true]);
+            return $this->result($id, ['content' => [['type' => 'text', 'text' => 'This connection can only read the analytics: nothing was saved. Ask the user to allow it to edit funnels and chart notes: in Petitstats, open Settings → AI assistants, find this assistant under Authorized access, turn on "Can edit funnels and notes", then try again.']], 'isError' => true]);
         }
         $arguments = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
         try {
