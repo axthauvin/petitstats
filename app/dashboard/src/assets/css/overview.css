@@ -105,3 +105,82 @@
 .bot-reason-count { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
 .bot-reason-meter { grid-column:1 / -1; height:3px; border-radius:2px; background:#f1f5f9; overflow:hidden; }
 .bot-reason-meter span { display:block; height:100%; border-radius:2px; background:var(--primary); opacity:.7; }
+
+/* ── Notes pinned to the chart ──────────────────────────────────────────── */
+.chart-note-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: var(--transition); }
+.chart-note-btn:hover { border-color: #c7d2fe; color: var(--primary); }
+
+.chart-annotation-layer { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+.annotation-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: var(--badge-size, 22px); height: var(--badge-size, 22px); border-radius: 50%; color: #fff; }
+.annotation-badge svg { display: block; }
+
+.chart-annotation-marker { position: absolute; transform: translate(-50%, calc(-100% - 4px)); display: inline-flex; padding: 0; border: 2px solid #fff; border-radius: 50%; background: none; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22); cursor: pointer; pointer-events: auto; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+.chart-annotation-marker:hover, .chart-annotation-marker:focus-visible { transform: translate(-50%, calc(-100% - 6px)) scale(1.12); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28); outline: none; }
+.chart-annotation-count { position: absolute; top: -7px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; border: 2px solid #fff; border-radius: 999px; background: #0f172a; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 12px; text-align: center; box-sizing: border-box; }
+
+.chart-annotation-add { position: absolute; transform: translate(-50%, calc(-100% - 6px)); display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1.5px dashed #a5b4fc; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--primary); cursor: pointer; pointer-events: none; opacity: 0; transition: opacity 0.12s ease, background 0.12s ease; }
+.chart-annotation-add.visible { opacity: 1; pointer-events: auto; }
+.chart-annotation-add:hover, .chart-annotation-add:focus-visible { border-style: solid; border-color: var(--primary); background: var(--primary); color: #fff; outline: none; }
+@media (hover: none) { .chart-annotation-add { display: none; } }
+
+.chart-annotation-bubble { position: absolute; transform: translateY(-100%); max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 12px; line-height: 1.4; box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.4); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.12s ease; }
+.chart-annotation-bubble.visible { opacity: 1; visibility: visible; }
+.chart-annotation-bubble-row { display: flex; align-items: flex-start; gap: 7px; }
+.chart-annotation-bubble-row + .chart-annotation-bubble-row { margin-top: 6px; }
+.chart-annotation-bubble-row > span:last-child { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.chart-annotation-bubble-row strong { color: #fff; }
+.chart-annotation-bubble-more { margin-top: 5px; color: #94a3b8; }
+.chart-annotation-bubble-hint { margin-top: 6px; padding-top: 6px; border-top: 1px solid #334155; color: #a5b4fc; font-size: 11px; font-weight: 600; }
+
+.annotation-popover { position: absolute; z-index: 60; width: 360px; max-width: calc(100vw - 32px); padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.28), 0 6px 12px -6px rgba(15, 23, 42, 0.12); box-sizing: border-box; display: none; }
+.annotation-popover.visible { display: block; }
+.annotation-popover-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--text-primary); }
+.annotation-icon-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer; transition: var(--transition); }
+.annotation-icon-btn:hover { border-color: var(--border); background: #f8fafc; color: var(--text-primary); }
+
+.annotation-list { display: flex; flex-direction: column; gap: 10px; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.annotation-item { display: flex; align-items: flex-start; gap: 10px; }
+.annotation-item + .annotation-item { padding-top: 10px; border-top: 1px solid #f1f5f9; }
+.annotation-item-body { flex: 1; min-width: 0; }
+.annotation-item-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--text-primary); }
+.annotation-item-head span { color: var(--text-muted); font-size: 12px; }
+.annotation-item-note { margin: 3px 0 0; color: #334155; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.annotation-item-link { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 4px; color: var(--primary); font-size: 12px; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.annotation-item-link:hover { text-decoration: underline; }
+.annotation-add-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; padding: 7px; border: 1px dashed #c7d2fe; border-radius: 8px; background: #fff; color: var(--primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.annotation-add-more:hover { border-style: solid; background: var(--primary-subtle); }
+
+.annotation-form { display: flex; flex-direction: column; gap: 10px; }
+.annotation-networks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 0; }
+.annotation-network { display: inline-flex; padding: 1px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; transition: var(--transition); }
+.annotation-network .annotation-badge { opacity: 0.35; filter: grayscale(0.7); transition: opacity 0.12s ease, filter 0.12s ease; }
+.annotation-network:hover .annotation-badge, .annotation-network:focus-visible .annotation-badge { opacity: 0.85; filter: none; }
+.annotation-network:focus-visible { outline: none; border-color: #c7d2fe; }
+.annotation-network.active { border-color: var(--primary); }
+.annotation-network.active .annotation-badge { opacity: 1; filter: none; }
+.annotation-network-name { color: var(--text-primary); }
+.annotation-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.annotation-field > span { display: flex; justify-content: space-between; gap: 4px; }
+.annotation-field > span:has(.annotation-network-name) { justify-content: flex-start; }
+.annotation-counter { font-style: normal; font-weight: 500; color: var(--text-muted); }
+.annotation-field input, .annotation-field textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 400; box-sizing: border-box; }
+.annotation-field textarea { resize: vertical; min-height: 60px; }
+.annotation-field input:focus, .annotation-field textarea:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+.annotation-error { margin: 0; color: var(--danger); font-size: 12px; }
+.annotation-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.annotation-actions button { height: 32px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.annotation-delete { margin-right: auto; border: 1px solid transparent; background: transparent; color: var(--danger); }
+.annotation-delete:hover { border-color: #fecaca; background: #fef2f2; }
+.annotation-secondary { border: 1px solid var(--border); background: #fff; color: var(--text-secondary); }
+.annotation-secondary:hover { color: var(--text-primary); border-color: #cbd5e1; }
+.annotation-primary { border: 1px solid var(--primary); background: var(--primary); color: #fff; }
+.annotation-primary:hover { background: var(--primary-hover); }
+.annotation-primary:disabled { opacity: 0.6; cursor: default; }
+
+/* On phones the popover becomes a sheet above the tab bar. */
+@media (max-width: 767px) {
+  .annotation-popover { position: fixed; z-index: 95; left: 12px !important; right: 12px; top: auto !important; bottom: calc(73px + env(safe-area-inset-bottom)); width: auto; max-width: none; max-height: calc(100dvh - 140px); overflow-y: auto; }
+}
+@media (max-width: 640px) {
+  .chart-note-btn span { display: none; }
+}

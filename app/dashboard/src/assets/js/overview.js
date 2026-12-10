@@ -18,7 +18,9 @@ const OverviewPage = {
       activeSeries: ["pageviews", "visitors"],
       showForecast: true,
       onPointClick: (item) => this.openSessionsForPoint(item),
+      annotations: ChartAnnotations.chartOptions(),
     });
+    ChartAnnotations.attach(this.chart);
     this.botsChart = new PetitstatsChart("botsChart", "botsChartTooltip", {
       sortTooltipMetrics: true,
       hideZeroTooltipMetrics: true,
@@ -194,6 +196,7 @@ const OverviewPage = {
       });
       this.renderSummary(data.summary);
       this.renderChart(data.timeseries);
+      ChartAnnotations.load(activeSite);
       this.renderPages();
       this.renderReferrers();
       this.renderEnvironment();

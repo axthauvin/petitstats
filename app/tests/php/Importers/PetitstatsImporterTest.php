@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Petitstats\Tests\Importers;
 
 use InvalidArgumentException;
+use Petitstats\Analytics\Annotations;
 use Petitstats\Analytics\SavedFunnels;
 use Petitstats\Database\Connections;
 use Petitstats\Export\Exporter;
@@ -26,7 +27,7 @@ final class PetitstatsImporterTest extends TestCase
         }
     }
 
-    public function testAWebsiteComesBackWithItsVisitsBlockedRequestsAndFunnels(): void
+    public function testAWebsiteComesBackWithItsVisitsBlockedRequestsFunnelsAndNotes(): void
     {
         $this->seed('export_source');
         $archive = $this->export(['export_source'], 'archive');
@@ -39,7 +40,10 @@ final class PetitstatsImporterTest extends TestCase
         $this->assertSame(2, $result['sessions']);
         $this->assertSame(1, $result['blocked']);
         $this->assertSame(1, $result['funnels']);
+        $this->assertSame(1, $result['annotations']);
         $this->assertSame($this->events('export_source'), $this->events('export_copy'));
+        $note = Annotations::all(Connections::forSite('export_copy'))[0];
+        $this->assertSame(['2026-11-03 09:30:00', 'linkedin', 'https://www.linkedin.com/posts/launch', 'Launch post'], [$note['occurred_at'], $note['network'], $note['url'], $note['note']]);
         $this->assertSame('Export source', SiteRegistry::find('export_copy')['name'], 'A new website takes the name of the exported one.');
         $action = json_decode((string) Connections::forSite('export_copy')->querySingle('SELECT action FROM user_activity LIMIT 1'), true);
         $this->assertSame('export_copy', $action['site_id'], 'Events carry the ID of the website they were imported into.');
@@ -58,6 +62,7 @@ final class PetitstatsImporterTest extends TestCase
         $this->assertSame(2, $again['duplicate_sessions']);
         $this->assertSame(0, $again['blocked']);
         $this->assertSame(0, $again['funnels']);
+        $this->assertSame(0, $again['annotations']);
         $this->assertSame(3, (int) Connections::forSite('twice_copy')->querySingle('SELECT COUNT(*) FROM user_activity'));
     }
 
@@ -119,7 +124,7 @@ final class PetitstatsImporterTest extends TestCase
         (new PetitstatsImporter())->inspect($archive);
     }
 
-    /** Two visits: a pageview each, one with a signup. Also a blocked request and a funnel. */
+    /** Two visits: a pageview each, one with a signup. Also a blocked request, a funnel and a chart note. */
     private function seed(string $siteId): void
     {
         SiteRegistry::create($siteId, ucfirst(str_replace('_', ' ', $siteId)), 'example.org');
@@ -141,6 +146,7 @@ final class PetitstatsImporterTest extends TestCase
         $db->exec("INSERT INTO bot_activity (reason, user_agent, ip_hash, timestamp) VALUES ('bot', 'curl/8', 'abc', '" . gmdate('Y-m-d H:i:s', $now - 60) . "')");
         SavedFunnels::ensureTable($db);
         $db->exec("INSERT INTO funnels (name, kind, steps) VALUES ('Signup', 'funnel', '[{\"type\":\"pageview\",\"value\":\"/pricing\",\"label\":\"/pricing\"}]')");
+        Annotations::save($db, null, '2026-11-03 09:30:00', 'linkedin', 'https://www.linkedin.com/posts/launch', 'Launch post');
     }
 
     private function export(array $siteIds, string $format): string

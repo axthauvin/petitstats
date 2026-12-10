@@ -115,6 +115,10 @@
                     <button type="button" class="chart-toggle-btn active" data-chart-type="line">Line</button>
                     <button type="button" class="chart-toggle-btn" data-chart-type="bar">Bars</button>
                 </div>
+                <button type="button" class="chart-note-btn" id="btnAddChartNote" title="Pin a post, a newsletter or a launch to the chart">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
+                    <span>Add note</span>
+                </button>
             </div>
         </div>
 

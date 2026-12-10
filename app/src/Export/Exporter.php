@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Petitstats\Export;
 
 use InvalidArgumentException;
+use Petitstats\Analytics\Annotations;
 use Petitstats\Analytics\SavedFunnels;
 use Petitstats\Database\Connections;
 use Petitstats\Database\DatabaseConnection;
@@ -18,7 +19,7 @@ use ZipArchive;
  * Writes the analytics of one or several websites to a ZIP file:
  * - "archive": a SQLite database per website and their settings, which
  *   PetitstatsImporter reads back on any instance, SQLite or MySQL;
- * - "csv" or "json": the visits, blocked requests and funnels of each website,
+ * - "csv" or "json": the visits, blocked requests, funnels and chart notes of each website,
  *   to open in a spreadsheet or a script.
  * Database settings and the tracking secret are never exported.
  */
@@ -126,8 +127,10 @@ final class Exporter
         Schema::ensure($target);
         SavedFunnels::ensureTable($source);
         SavedFunnels::ensureTable($target);
+        Annotations::ensureTable($source);
+        Annotations::ensureTable($target);
 
-        foreach (['user_activity', 'bot_activity', 'funnels'] as $table) {
+        foreach (['user_activity', 'bot_activity', 'funnels', 'annotations'] as $table) {
             $sqlite->exec('BEGIN');
             $insert = null;
             foreach ($this->rows($source, $table) as $row) {
@@ -167,7 +170,7 @@ final class Exporter
         fclose($out);
         $zip->addFile($events, $siteId . '/events.csv');
 
-        foreach (['bot_activity' => 'blocked.csv', 'funnels' => 'funnels.csv'] as $table => $name) {
+        foreach (['bot_activity' => 'blocked.csv', 'funnels' => 'funnels.csv', 'annotations' => 'annotations.csv'] as $table => $name) {
             $file = $this->tempFile();
             $out = fopen($file, 'w');
             $header = false;
@@ -185,7 +188,7 @@ final class Exporter
 
     private function addJson(ZipArchive $zip, DatabaseConnection $db, string $siteId): void
     {
-        foreach (['user_activity' => 'events.json', 'bot_activity' => 'blocked.json', 'funnels' => 'funnels.json'] as $table => $name) {
+        foreach (['user_activity' => 'events.json', 'bot_activity' => 'blocked.json', 'funnels' => 'funnels.json', 'annotations' => 'annotations.json'] as $table => $name) {
             $file = $this->tempFile();
             $out = fopen($file, 'w');
             fwrite($out, '[');
@@ -215,6 +218,9 @@ final class Exporter
     {
         if ($table === 'funnels') {
             SavedFunnels::ensureTable($db);
+        }
+        if ($table === 'annotations') {
+            Annotations::ensureTable($db);
         }
         $last = 0;
         do {
