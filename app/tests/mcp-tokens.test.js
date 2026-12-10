@@ -165,8 +165,8 @@ test('MCP initialize negotiates the protocol and notifications get 202', { skip:
 test('MCP lists its tools with their input schema, and none deletes anything', { skip: !hasPhp }, async () => {
   const { body } = await mcp('tools/list', {});
   const names = body.result.tools.map((tool) => tool.name);
-  const writers = ['create_funnel', 'update_funnel'];
-  for (const name of ['list_sites', 'get_overview', 'get_timeseries', 'get_top_pages', 'get_top_referrers', 'get_top_events', 'get_countries', 'get_environment', 'get_acquisition', 'get_event_details', 'get_funnel', 'get_sessions', 'get_journey', 'get_blocked_traffic', ...writers]) {
+  const writers = ['create_funnel', 'update_funnel', 'create_annotation'];
+  for (const name of ['list_sites', 'get_overview', 'get_timeseries', 'get_top_pages', 'get_top_referrers', 'get_top_events', 'get_countries', 'get_environment', 'get_acquisition', 'get_event_details', 'get_funnel', 'get_sessions', 'get_journey', 'get_blocked_traffic', 'get_annotations', ...writers]) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
   for (const tool of body.result.tools) {
@@ -338,15 +338,16 @@ test('MCP answers protocol errors with JSON-RPC errors', { skip: !hasPhp }, asyn
   assert.equal((await (await post(batch)).json()).error.code, -32600);
 });
 
-test('a read-only token cannot save funnels and is told how to get the permission', { skip: !hasPhp }, async () => {
-  for (const [name, args] of [['create_funnel', { site_id: 'private_site', name: 'Blog readers', steps: [{ page: '/blog/first-post' }] }], ['update_funnel', { site_id: 'private_site', id: 1, name: 'Renamed' }]]) {
+test('a read-only token cannot save funnels or notes and is told how to get the permission', { skip: !hasPhp }, async () => {
+  for (const [name, args] of [['create_funnel', { site_id: 'private_site', name: 'Blog readers', steps: [{ page: '/blog/first-post' }] }], ['update_funnel', { site_id: 'private_site', id: 1, name: 'Renamed' }], ['create_annotation', { site_id: 'private_site', note: 'Read-only note' }]]) {
     const result = await callTool(name, args);
     assert.equal(result.isError, true);
     assert.match(result.text, /Settings → AI assistants/);
-    assert.match(result.text, /Can edit funnels/);
+    assert.match(result.text, /Can edit funnels and notes/);
   }
   const listed = await callTool('get_funnel', { site_id: 'private_site' });
   assert.deepEqual(listed.data.saved_funnels.map((funnel) => funnel.name), ['Pricing to signup']);
+  assert.deepEqual((await callTool('get_annotations', { site_id: 'private_site', range: 'all' })).data.annotations, []);
 });
 
 test('a token allowed to edit creates and edits funnels, goals and journeys', { skip: !hasPhp }, async () => {
@@ -395,4 +396,48 @@ test('a token allowed to edit creates and edits funnels, goals and journeys', { 
   await fails('update_funnel', { id: goal.data.saved.id, steps: [{ page: '/' }, { page: '/pricing' }] }, /exactly one step/);
   // Renaming to its own name, in another case, is allowed.
   assert.equal((await write('update_funnel', { id: 2, name: 'BLOG TO ERRORS' })).data.saved.name, 'BLOG TO ERRORS');
+});
+
+test('a token allowed to edit pins notes to the traffic chart, and reads them back by period', { skip: !hasPhp }, async () => {
+  const write = (args) => callTool('create_annotation', { site_id: 'private_site', ...args }, bearer(writerToken));
+  const read = (args) => callTool('get_annotations', { site_id: 'private_site', ...args });
+
+  const post = await write({ occurred_at: '2026-11-03T08:15:00Z', network: 'linkedin', url: 'www.linkedin.com/posts/launch', note: ' Launch post ' });
+  assert.deepEqual(post.data, {
+    site_id: 'private_site',
+    saved: { id: 1, occurred_at: '2026-11-03T08:15:00+00:00', network: 'linkedin', url: 'https://www.linkedin.com/posts/launch', note: 'Launch post' },
+  });
+  // A date alone, or a link alone, is enough; the network defaults to other.
+  const newsletter = await write({ occurred_at: '2026-11-20', note: 'Newsletter' });
+  assert.deepEqual([newsletter.data.saved.occurred_at, newsletter.data.saved.network, newsletter.data.saved.url], ['2026-11-20T00:00:00+00:00', 'other', '']);
+  // Without a date, it happened now.
+  const now = await write({ url: 'https://example.com/release' });
+  assert.ok(Math.abs(Date.parse(now.data.saved.occurred_at) - Date.now()) < 60_000, now.data.saved.occurred_at);
+
+  const all = await read({ range: 'all' });
+  assert.deepEqual(all.data.annotations.map((note) => note.id), [1, 2, now.data.saved.id]);
+  const november = await read({ range: 'custom', from: '2026-11-01', to: '2026-11-10' });
+  assert.deepEqual(november.data.annotations.map((note) => note.note), ['Launch post']);
+  assert.equal(november.data.period.range, 'custom');
+
+  // Saved notes are the ones the dashboard draws on the chart.
+  const dashboard = spawnSync('php', ['-r', `
+    require '${workdir.replace(/\\/g, '/')}/vendor/autoload.php';
+    echo json_encode(Petitstats\\Analytics\\Annotations::all(Petitstats\\Database\\Connections::forSite('private_site'))[0]);
+  `], { env: phpEnv() });
+  const row = JSON.parse(dashboard.stdout.toString());
+  assert.deepEqual([row.occurred_at, row.network, row.note], ['2026-11-03 08:15:00', 'linkedin', 'Launch post']);
+
+  const fails = async (args, pattern) => {
+    const result = await write(args);
+    assert.equal(result.isError, true, JSON.stringify(args));
+    assert.match(result.text, pattern);
+  };
+  await fails({ occurred_at: '2026-11-03' }, /Add a link or a short note/);
+  await fails({ note: 'x', occurred_at: 'last tuesday' }, /occurred_at must be a UTC date/);
+  await fails({ note: 'x', occurred_at: '2026-02-30 10:00' }, /Choose when it happened/);
+  await fails({ note: 'x', network: 'myspace' }, /network must be one of/);
+  await fails({ note: 'x'.repeat(281) }, /under 280 characters/);
+  await fails({ url: 'not a link' }, /does not look right/);
+  assert.equal((await read({ range: 'all' })).data.annotations.length, 3, 'A rejected note saves nothing.');
 });

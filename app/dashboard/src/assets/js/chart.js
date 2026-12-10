@@ -12,6 +12,9 @@
  */
 
 const CHART_FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+// Height of the lane under the X axis holding the note markers and the "+":
+// kept out of the plot so they never cover a short bar or a point near zero.
+const NOTE_LANE = 30;
 
 class PetitstatsChart {
     constructor(containerId, tooltipId, options = {}) {
@@ -44,6 +47,7 @@ class PetitstatsChart {
         this.minScale = options.minScale || 8;
         // { icon(note), bubble(notes, item), onOpen(notes, item, index, anchor), onAdd(item, index, anchor) }
         this.annotationOptions = options.annotations || null;
+        this.highlightedIndex = null;
         this.annotations = [];
 
         const defaultSeriesConfig = {
@@ -170,7 +174,8 @@ class PetitstatsChart {
     initEvents() {
         // The built-in tooltip only drives the crosshair: ours is HTML so it can be pinned and clicked.
         this.chart.on('updateAxisPointer', (event) => {
-            if (this.lockedIndex !== null) return;
+            // Moved by highlightSlot: the slot is shown, its "+" or marker says the rest.
+            if (this.lockedIndex !== null || this.highlightedIndex !== null) return;
             const index = event.axesInfo?.[0]?.value;
             if (!Number.isInteger(index) || !this.data[index]) return;
             clearTimeout(this.tooltipHideTimer);
@@ -513,7 +518,7 @@ class PetitstatsChart {
                 show: !isEmpty,
                 axisLine: { lineStyle: { color: '#e2e8f0' } },
                 axisTick: { show: false },
-                axisLabel: { ...axisText, margin: 10, hideOverlap: true },
+                axisLabel: { ...axisText, margin: this.hasNoteLane() ? 10 + NOTE_LANE : 10, hideOverlap: true },
             },
             yAxis: {
                 type: 'value',
@@ -601,8 +606,14 @@ class PetitstatsChart {
         this.annotationLayer.append(this.addButton, this.annotationBubble);
         wrapper.appendChild(this.annotationLayer);
 
-        this.addButton.addEventListener('mouseenter', () => clearTimeout(this.addButtonTimer));
-        this.addButton.addEventListener('mouseleave', () => this.hideAddButton());
+        this.addButton.addEventListener('mouseenter', () => {
+            clearTimeout(this.addButtonTimer);
+            this.highlightSlot(Number(this.addButton.dataset.index));
+        });
+        this.addButton.addEventListener('mouseleave', () => {
+            this.hideAddButton();
+            this.highlightSlot(null);
+        });
         this.addButton.addEventListener('click', (event) => {
             event.stopPropagation();
             const index = Number(this.addButton.dataset.index);
@@ -619,11 +630,15 @@ class PetitstatsChart {
         });
         this.annotationLayer.addEventListener('mouseover', (event) => {
             const marker = event.target.closest('.chart-annotation-marker');
-            if (marker) this.showAnnotationBubble(marker);
+            if (!marker) return;
+            this.showAnnotationBubble(marker);
+            this.highlightSlot(Number(marker.dataset.index));
         });
         this.annotationLayer.addEventListener('mouseout', (event) => {
             const marker = event.target.closest('.chart-annotation-marker');
-            if (marker && !marker.contains(event.relatedTarget)) this.hideAnnotationBubble();
+            if (!marker || marker.contains(event.relatedTarget)) return;
+            this.hideAnnotationBubble();
+            this.highlightSlot(null);
         });
         this.annotationLayer.addEventListener('focusin', (event) => {
             const marker = event.target.closest('.chart-annotation-marker');
@@ -639,6 +654,35 @@ class PetitstatsChart {
         return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
     }
 
+    /** Whether the chart keeps a lane under the axis: for editors, or when there are notes to show. */
+    hasNoteLane() {
+        return Boolean(this.annotationOptions && this.data?.length && (this.annotationOptions.onAdd || this.annotationGroups().size));
+    }
+
+    /**
+     * Keeps the crosshair (or the bar shadow) on a slot while the pointer is on
+     * its "+" or note marker, under the plot, so it is clear which day it is for.
+     * null puts it back where it was: hidden, or on the pinned slot.
+     */
+    highlightSlot(index) {
+        if (!this.chart) return;
+        this.highlightedIndex = index !== null && this.data[index] ? index : null;
+        if (this.highlightedIndex !== null) {
+            if (this.lockedIndex === null && this.tooltip) this.tooltip.classList.remove('visible');
+            this.chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: index });
+        } else if (this.lockedIndex !== null) {
+            this.chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: this.lockedIndex });
+        } else {
+            this.chart.dispatchAction({ type: 'hideTip' });
+        }
+    }
+
+    /** Centre of a slot in the note lane, under the axis line. */
+    lanePosition(index) {
+        const position = this.slotPosition(index);
+        return position ? { x: position.x, y: position.y + NOTE_LANE / 2 + 1 } : null;
+    }
+
     placeAnnotations() {
         if (!this.annotationLayer || !this.chart) return;
         this.annotationLayer.querySelectorAll('.chart-annotation-marker').forEach(marker => marker.remove());
@@ -646,7 +690,7 @@ class PetitstatsChart {
         const groups = this.annotationGroups();
         this.annotationLayer.classList.toggle('has-notes', groups.size > 0);
         for (const [index, notes] of groups) {
-            const position = this.slotPosition(index);
+            const position = this.lanePosition(index);
             if (!position) continue;
             const marker = document.createElement('button');
             marker.type = 'button';
@@ -671,7 +715,7 @@ class PetitstatsChart {
         const bubbleWidth = this.annotationBubble.offsetWidth;
         const x = parseFloat(marker.style.left);
         this.annotationBubble.style.left = `${Math.max(4, Math.min(x - bubbleWidth / 2, width - bubbleWidth - 4))}px`;
-        this.annotationBubble.style.top = `${parseFloat(marker.style.top) - 30}px`;
+        this.annotationBubble.style.top = `${parseFloat(marker.style.top) - 20}px`;
         this.annotationBubble.classList.add('visible');
     }
 
@@ -683,7 +727,7 @@ class PetitstatsChart {
     showAddButton(index) {
         if (!this.addButton || !this.annotationOptions.onAdd) return;
         const item = this.data[index];
-        const position = item && !item.is_forecast && !this.annotationGroups().has(index) ? this.slotPosition(index) : null;
+        const position = item && !item.is_forecast && !this.annotationGroups().has(index) ? this.lanePosition(index) : null;
         if (!position) {
             this.hideAddButton(true);
             return;

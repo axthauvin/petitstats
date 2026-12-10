@@ -11,7 +11,7 @@ use Petitstats\OAuth\OAuthServer;
 
 /**
  * MCP endpoint giving AI assistants access to the analytics. They only read,
- * unless the user allowed the connection to edit funnels, goals and journeys.
+ * unless the user allowed the connection to edit funnels and chart notes.
  *
  * Streamable HTTP transport, answering every request with a single JSON
  * response (no SSE stream). Requests carry `Authorization: Bearer <token>`:
