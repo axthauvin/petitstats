@@ -386,23 +386,9 @@ const OverviewPage = {
   },
 
   /** Open the Sessions page with the day represented by a chart point selected. */
+  /** Opens the sessions of a chart point: its day, or its hour on an hourly chart. */
   openSessionsForPoint(item) {
-    const timestamp = Number(item?.timestamp);
-    if (!Number.isFinite(timestamp)) return;
-
-    const day = new Date(timestamp * 1000).toISOString().slice(0, 10);
-    const sessions = window.SessionsPage;
-    if (sessions?.filters) {
-      sessions.filters.date = day;
-      sessions.filters.page = 1;
-    }
-
-    const dateInput = document.getElementById("sessionDateFilter");
-    if (dateInput) window.SessionsPage?.datePicker?.setValue(day);
-    const clearButton = document.getElementById("clearDateFilterBtn");
-    if (clearButton) clearButton.style.display = "inline-flex";
-
-    Filters.openSessions();
+    if (window.SessionsPage?.showSlot(item)) Filters.openSessions();
   },
 
   renderPages() {

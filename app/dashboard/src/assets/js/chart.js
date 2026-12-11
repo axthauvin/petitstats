@@ -346,7 +346,7 @@ class PetitstatsChart {
             <div class="chart-tooltip-date"><span class="chart-tooltip-date-text">${dateStr}</span>${badge}</div>
             <div class="chart-tooltip-metrics-list">${metricsHtml}</div>
             ${forecastNote}
-            ${isForecast ? '' : isLocked && this.onPointClick ? '<div class="chart-tooltip-actions"><button type="button" data-tooltip-action="sessions">View sessions for this day</button><button type="button" class="chart-tooltip-unpin" data-tooltip-action="unpin" aria-label="Unpin tooltip">×</button></div>' : (this.onTooltipMetricClick ? '<div class="chart-tooltip-hint">Click the graph to pin this list, then select an event</div>' : (this.onPointClick ? '<div class="chart-tooltip-hint">Click to view sessions</div>' : ''))}
+            ${isForecast ? '' : isLocked && this.onPointClick ? `<div class="chart-tooltip-actions"><button type="button" data-tooltip-action="sessions">View sessions for this ${unit === 'hour' ? 'hour' : 'day'}</button><button type="button" class="chart-tooltip-unpin" data-tooltip-action="unpin" aria-label="Unpin tooltip">×</button></div>` : (this.onTooltipMetricClick ? '<div class="chart-tooltip-hint">Click the graph to pin this list, then select an event</div>' : (this.onPointClick ? '<div class="chart-tooltip-hint">Click to view sessions</div>' : ''))}
         `;
         if (this.onTooltipMetricClick) {
             this.tooltip.querySelectorAll('[data-tooltip-series]').forEach((button) => {

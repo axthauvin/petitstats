@@ -1400,6 +1400,186 @@ html.nav-compact .sidebar-user-row {
     white-space: nowrap;
 }
 
+/* Hour slider: the day's graph in transparency, the chosen hour seen through a window */
+.hour-timeline {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 12px 16px 8px;
+    margin: -6px 0 20px;
+}
+
+.hour-timeline[hidden] {
+    display: none;
+}
+
+.hour-timeline-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.hour-timeline-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.hour-timeline-step,
+.hour-timeline-all {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    flex-shrink: 0;
+}
+
+.hour-timeline-step {
+    width: 26px;
+    height: 26px;
+}
+
+.hour-timeline-all {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+}
+
+.hour-timeline-step:hover:not(:disabled),
+.hour-timeline-all:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.hour-timeline-step:disabled,
+.hour-timeline-all:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.hour-timeline-label {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 4px;
+    font-size: 13px;
+    color: var(--text-primary);
+    min-width: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.hour-timeline-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hour-timeline-track {
+    position: relative;
+    height: 56px;
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.hour-timeline-track:focus-visible {
+    box-shadow: 0 0 0 2px var(--primary-subtle), 0 0 0 3px var(--primary);
+}
+
+.hour-timeline-graph {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hour-timeline-area {
+    fill: var(--primary);
+    opacity: 0.1;
+}
+
+.hour-timeline-line {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 1.5;
+    opacity: 0.3;
+}
+
+.hour-timeline.is-whole-day .hour-timeline-area {
+    opacity: 0.18;
+}
+
+.hour-timeline.is-whole-day .hour-timeline-line {
+    opacity: 0.85;
+}
+
+.hour-timeline-area.is-selected {
+    opacity: 0.45;
+}
+
+.hour-timeline-line.is-selected {
+    stroke-width: 2;
+    opacity: 1;
+}
+
+.hour-timeline.is-loading .hour-timeline-graph {
+    opacity: 0.4;
+}
+
+.hour-timeline-window {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(100% / 24);
+    border: 1.5px solid var(--primary);
+    border-radius: 4px;
+    background: rgba(79, 70, 229, 0.06);
+    pointer-events: none;
+    transition: left 0.12s ease;
+}
+
+.hour-timeline-window[hidden] {
+    display: none;
+}
+
+.hour-timeline-axis {
+    position: relative;
+    height: 16px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.hour-timeline-axis span {
+    position: absolute;
+    white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+    .hour-timeline {
+        padding: 10px 12px 6px;
+        margin-top: -2px;
+    }
+
+    .hour-timeline-count {
+        display: none;
+    }
+}
+
 /* ==========================================================================
    5. Overview Page (Inspired by Image 2 Aesthetic)
    ========================================================================== */
