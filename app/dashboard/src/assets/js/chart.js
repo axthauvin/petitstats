@@ -9,6 +9,7 @@
  * - Toggleable series visibility
  * - Optional notes pinned to slots (`annotations` option): a marker on the X axis, a
  *   hover bubble, and a "+" button under the hovered slot to add one
+ * - Optional money bars (`money` option) behind the traffic, on their own axis on the right
  */
 
 const CHART_FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -49,6 +50,11 @@ class PetitstatsChart {
         this.annotationOptions = options.annotations || null;
         this.highlightedIndex = null;
         this.annotations = [];
+        // { key, label, color, format(value), axisFormat(value), details(item) → [[label, text]] }
+        this.money = options.money || null;
+        // (key, item) → HTML shown under a metric of the tooltip, such as its new and returning visitors.
+        this.metricDetail = typeof options.metricDetail === 'function' ? options.metricDetail : null;
+        this.moneyVisible = true;
 
         const defaultSeriesConfig = {
             pageviews: {
@@ -144,7 +150,23 @@ class PetitstatsChart {
     }
 
     isSeriesActive(seriesKey) {
+        if (this.money && seriesKey === this.money.key) return this.moneyVisible;
         return this.activeSeries.has(seriesKey);
+    }
+
+    /** Shows or hides the money bars, which are not one of the traffic series. */
+    toggleMoney() {
+        if (!this.money) return;
+        this.moneyVisible = !this.moneyVisible;
+        this.hoveredIndex = -1;
+        if (this.tooltip) this.tooltip.classList.remove('visible');
+        this.draw();
+    }
+
+    /** Whether the money bars are drawn: shown, and some money in the period. */
+    hasMoney() {
+        return Boolean(this.money && this.moneyVisible
+            && this.data.some(item => !item.is_forecast && Number(item[this.money.key]) > 0));
     }
 
     setMetric(metric) {
@@ -176,7 +198,8 @@ class PetitstatsChart {
         this.chart.on('updateAxisPointer', (event) => {
             // Moved by highlightSlot: the slot is shown, its "+" or marker says the rest.
             if (this.lockedIndex !== null || this.highlightedIndex !== null) return;
-            const index = event.axesInfo?.[0]?.value;
+            const axis = event.axesInfo?.find(info => info.axisDim === 'x' && info.axisIndex === 0) || event.axesInfo?.[0];
+            const index = axis?.value;
             if (!Number.isInteger(index) || !this.data[index]) return;
             clearTimeout(this.tooltipHideTimer);
             this.hoveredIndex = index;
@@ -299,6 +322,19 @@ class PetitstatsChart {
         return { max: Math.ceil(maxVal / step) * step, step };
     }
 
+    /**
+     * The scale of the money axis: as many steps as the traffic axis, so that
+     * both share its grid lines, and high enough that the bars stay in the
+     * lower part of the chart, under the curves.
+     */
+    moneyScale(steps) {
+        const top = Math.max(...this.data.map(item => Number(item[this.money.key]) || 0), 1) * 1.6;
+        const raw = top / steps;
+        const magnitude = 10 ** Math.floor(Math.log10(raw));
+        const step = [1, 2, 2.5, 5, 10].find(f => f * magnitude >= raw) * magnitude;
+        return { max: step * steps, step };
+    }
+
     updateTooltip(index) {
         if (!this.tooltip || index < 0 || !this.data[index]) return;
         const item = this.data[index];
@@ -329,6 +365,7 @@ class PetitstatsChart {
                     ${isAnomaly ? '<span class="chart-tooltip-anomaly" title="Unusual peak: at least 3× the median for this event">!</span>' : ''}
                     <span class="chart-tooltip-val">${isForecast ? '~' : ''}${cfg.format ? cfg.format(val) : val.toLocaleString()}</span>
                 </${tag}>
+                ${!isForecast && this.metricDetail ? this.metricDetail(key, item) || '' : ''}
             `;
         }).join('');
         const isLocked = this.lockedIndex === index;
@@ -345,6 +382,7 @@ class PetitstatsChart {
         this.tooltip.innerHTML = `
             <div class="chart-tooltip-date"><span class="chart-tooltip-date-text">${dateStr}</span>${badge}</div>
             <div class="chart-tooltip-metrics-list">${metricsHtml}</div>
+            ${isForecast ? '' : this.moneyTooltip(item)}
             ${forecastNote}
             ${isForecast ? '' : isLocked && this.onPointClick ? `<div class="chart-tooltip-actions"><button type="button" data-tooltip-action="sessions">View sessions for this ${unit === 'hour' ? 'hour' : 'day'}</button><button type="button" class="chart-tooltip-unpin" data-tooltip-action="unpin" aria-label="Unpin tooltip">×</button></div>` : (this.onTooltipMetricClick ? '<div class="chart-tooltip-hint">Click the graph to pin this list, then select an event</div>' : (this.onPointClick ? '<div class="chart-tooltip-hint">Click to view sessions</div>' : ''))}
         `;
@@ -380,6 +418,47 @@ class PetitstatsChart {
         this.tooltip.style.transform = 'none';
 
         this.tooltip.classList.add('visible');
+    }
+
+    /** The money of a slot under its traffic, with what the overview adds (orders, conversion…). */
+    moneyTooltip(item) {
+        if (!this.hasMoney()) return '';
+        const cfg = this.money;
+        const value = Number(item[cfg.key]) || 0;
+        const details = value > 0 && cfg.details ? cfg.details(item) : [];
+        return `
+            <div class="chart-tooltip-money">
+                <div class="chart-tooltip-metric">
+                    <span class="chart-tooltip-dot" style="background: ${cfg.color};"></span>
+                    <span class="chart-tooltip-name">${cfg.label}</span>
+                    <span class="chart-tooltip-val">${cfg.format ? cfg.format(value) : value.toLocaleString()}</span>
+                </div>
+                ${details.length ? `<dl class="chart-tooltip-details">${details.map(([label, text]) => `<div><dt>${label}</dt><dd>${text}</dd></div>`).join('')}</dl>` : ''}
+            </div>`;
+    }
+
+    /** Money per slot, as bars behind the curves (or narrow bars in front of the traffic bars). */
+    moneySeries(isBar) {
+        const cfg = this.money;
+        return {
+            name: cfg.label,
+            type: 'bar',
+            // Beside traffic bars, an axis of their own lays them out apart; on a line chart, the
+            // main axis keeps them on the points (a second one would centre them between slots).
+            xAxisIndex: isBar ? 1 : 0,
+            yAxisIndex: 1,
+            z: isBar ? 30 : 1,
+            // On the line chart, the first and last slots sit on the edges of the plot.
+            clip: false,
+            data: this.data.map(item => (item.is_forecast || !(Number(item[cfg.key]) > 0) ? '-' : Number(item[cfg.key]))),
+            barCategoryGap: isBar ? '70%' : '40%',
+            barMaxWidth: isBar ? 12 : 22,
+            itemStyle: {
+                color: isBar ? cfg.color : PetitstatsChart.withAlpha(cfg.color, 0.78),
+                borderRadius: [3, 3, 0, 0],
+            },
+            emphasis: { disabled: true },
+        };
     }
 
     lineSeries(key, z) {
@@ -489,6 +568,32 @@ class PetitstatsChart {
         const isEmpty = !this.data || this.data.length === 0;
         const { max, step } = this.scale();
         const axisText = { color: '#94a3b8', fontSize: 11, fontFamily: CHART_FONT };
+        const money = !isEmpty && this.hasMoney() ? this.moneyScale(Math.round(max / step)) : null;
+        const xAxis = {
+            type: 'category',
+            data: this.data.map(item => item.label || ''),
+            boundaryGap: isBar,
+            show: !isEmpty,
+            axisLine: { lineStyle: { color: '#e2e8f0' } },
+            axisTick: { show: false },
+            axisLabel: { ...axisText, margin: this.hasNoteLane() ? 10 + NOTE_LANE : 10, hideOverlap: true },
+        };
+        const yAxis = {
+            type: 'value',
+            min: 0,
+            max,
+            interval: step,
+            show: !isEmpty,
+            // Room for half of the first money bar, which sits on the axis of a line chart.
+            axisLabel: { ...axisText, margin: money && !isBar ? 18 : 8, formatter: (value) => Math.round(value).toLocaleString() },
+            splitLine: {
+                lineStyle: {
+                    color: this.gridDash.length ? '#e2e8f0' : '#f1f5f9',
+                    type: this.gridDash.length ? this.gridDash : 'solid',
+                },
+            },
+        };
+        const traffic = isEmpty ? [] : this.withAnnotationLines(this.renderOrder().flatMap((key, i) => (isBar ? this.barSeries(key, 2 * i + 2) : this.lineSeries(key, 2 * i + 2))));
 
         this.chart.setOption({
             animationDuration: 500,
@@ -511,30 +616,18 @@ class PetitstatsChart {
                     ? { type: 'shadow', shadowStyle: { color: 'rgba(148, 163, 184, 0.12)' } }
                     : { type: 'line', lineStyle: { color: '#94a3b8', width: 1, type: [3, 3] } },
             },
-            xAxis: {
-                type: 'category',
-                data: this.data.map(item => item.label || ''),
-                boundaryGap: isBar,
-                show: !isEmpty,
-                axisLine: { lineStyle: { color: '#e2e8f0' } },
-                axisTick: { show: false },
-                axisLabel: { ...axisText, margin: this.hasNoteLane() ? 10 + NOTE_LANE : 10, hideOverlap: true },
-            },
-            yAxis: {
+            // Beside traffic bars, the money bars get an X axis of their own (see moneySeries()).
+            xAxis: money && isBar ? [xAxis, { ...xAxis, show: false, axisPointer: { show: false } }] : xAxis,
+            yAxis: money ? [yAxis, {
                 type: 'value',
+                position: 'right',
                 min: 0,
-                max,
-                interval: step,
-                show: !isEmpty,
-                axisLabel: { ...axisText, formatter: (value) => Math.round(value).toLocaleString() },
-                splitLine: {
-                    lineStyle: {
-                        color: this.gridDash.length ? '#e2e8f0' : '#f1f5f9',
-                        type: this.gridDash.length ? this.gridDash : 'solid',
-                    },
-                },
-            },
-            series: isEmpty ? [] : this.withAnnotationLines(this.renderOrder().flatMap((key, i) => (isBar ? this.barSeries(key, 2 * i + 2) : this.lineSeries(key, 2 * i + 2)))),
+                max: money.max,
+                interval: money.step,
+                axisLabel: { ...axisText, formatter: (value) => (this.money.axisFormat || this.money.format || String)(value) },
+                splitLine: { show: false },
+            }] : yAxis,
+            series: money ? [...traffic, this.moneySeries(isBar)] : traffic,
         }, { notMerge: true });
         this.placeAnnotations();
     }

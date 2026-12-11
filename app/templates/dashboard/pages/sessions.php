@@ -2,20 +2,15 @@
 <div class="page-view" id="page-sessions">
     <!-- View 1: Sessions List View -->
     <div id="sessionsListView">
-        <div class="page-header-box">
-            <div class="page-intro">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <h1>Sessions</h1>
-                </div>
-                <p>Recorded user sessions with real device, browser, country, and chronological actions.</p>
-            </div>
+        <div class="acquisition-hero">
+            <div><h1>Sessions</h1><p>Every visitor, where they came from, what they did and what they used.</p></div>
         </div>
 
         <!-- Active filters coming from the Overview -->
         <div class="active-filters-bar" id="sessionsFilterBar" hidden></div>
 
         <!-- Filter & Search Toolbar -->
-        <div class="filter-toolbar" style="margin-bottom: 20px;">
+        <div class="filter-toolbar sessions-toolbar">
             <div class="search-input-wrapper">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
@@ -45,13 +40,14 @@
 
             <!-- Event Filter (Specific event) -->
             <div class="event-filter-wrapper">
+                <svg class="event-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                 <select class="select-filter" id="sessionEventFilter" title="Filter by event">
                     <option value="all">All events</option>
                 </select>
             </div>
 
             <!-- Total Sessions Count Badge -->
-            <div class="sessions-count-wrapper" style="margin-left: auto;">
+            <div class="sessions-count-wrapper">
                 <span id="sessionsTotalCount" class="sessions-count-badge">
                     0 sessions
                 </span>
@@ -140,80 +136,54 @@
                 </div>
             </div>
 
-            <!-- Right Column: Session information and context -->
-            <div class="session-meta-sidebar-card">
-                <div class="session-meta-top-box">
-                    <div class="session-identity">
-                        <div class="session-detail-avatar-wrap">
-                            <img id="detailAvatarImg" src="" alt="Avatar" class="session-detail-avatar-img">
-                            <span class="session-status-dot"></span>
+            <!-- Right Column: who the visitor is, where they came from, what they used -->
+            <aside class="session-meta-sidebar-card">
+                <div class="session-profile">
+                    <div class="session-detail-avatar-wrap">
+                        <img id="detailAvatarImg" src="" alt="" class="session-detail-avatar-img">
+                        <span class="session-status-dot" id="detailLiveDot" hidden></span>
+                    </div>
+                    <div class="session-profile-text">
+                        <div class="session-profile-name-row">
+                            <span class="session-profile-name" id="detailVisitorName">Visitor</span>
+                            <span id="detailBadges" class="session-profile-badges"></span>
                         </div>
-                        <div class="session-identity-text">
-                            <span class="session-meta-id-title font-mono" id="detailSessionId">...</span>
-                            <div class="session-meta-geo-row" id="detailGeoRow">
-                                <span id="detailCountryFlag">🌐</span>
-                                <span id="detailCountryName">Unknown</span>
-                            </div>
-                            <div class="session-meta-tech-row" id="detailTechRow"></div>
-                        </div>
+                        <div class="session-profile-place" id="detailPlace"></div>
+                        <span class="session-meta-id-title font-mono" id="detailSessionId" title="Visitor identifier">...</span>
                     </div>
                 </div>
 
-                <div class="session-summary-grid">
-                    <div class="session-summary-card">
-                        <span class="session-summary-label">Visits</span>
-                        <strong class="session-summary-value" id="detailVisitCount">1</strong>
-                    </div>
-                    <div class="session-summary-card">
-                        <span class="session-summary-label">Time on site</span>
-                        <strong class="session-summary-value" id="detailDuration">0s</strong>
-                    </div>
-                    <div class="session-summary-card">
-                        <span class="session-summary-label">Page views</span>
-                        <strong class="session-summary-value" id="detailPageviews">0</strong>
-                    </div>
-                    <div class="session-summary-card">
-                        <span class="session-summary-label">Events</span>
-                        <strong class="session-summary-value" id="detailEventCount">0</strong>
-                    </div>
+                <div class="session-spent" id="detailSpent" hidden></div>
+
+                <div class="session-stats-strip">
+                    <div><strong id="detailVisitCount">1</strong><span>Visits</span></div>
+                    <div title="Time on site"><strong id="detailDuration">0s</strong><span>Duration</span></div>
+                    <div><strong id="detailPageviews">0</strong><span>Pages</span></div>
+                    <div><strong id="detailEventCount">0</strong><span>Events</span></div>
                 </div>
 
-                <div class="session-meta-section">
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Source</span>
-                        <span class="meta-field-val" id="detailSource">Direct / None</span>
-                    </div>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">First seen</span>
-                        <span class="meta-field-val" id="detailStartedAt">–</span>
-                    </div>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Last seen</span>
-                        <span class="meta-field-val" id="detailLastActivity">–</span>
-                    </div>
-                </div>
+                <section class="session-meta-section">
+                    <h4 class="meta-section-title">Came from</h4>
+                    <div class="session-origin" id="detailSource"></div>
+                    <ol class="session-seen-timeline">
+                        <li><span class="session-seen-label">First seen</span><span class="session-seen-val" id="detailStartedAt">–</span></li>
+                        <li><span class="session-seen-label">Last seen</span><span class="session-seen-val" id="detailLastActivity">–</span></li>
+                    </ol>
+                </section>
 
-                <div class="session-meta-section">
+                <section class="session-meta-section">
                     <h4 class="meta-section-title">Device and environment</h4>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Device type</span>
-                        <span class="meta-field-val" id="detailDevice">Desktop</span>
-                    </div>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Screen</span>
-                        <span class="meta-field-val" id="detailScreen">–</span>
-                    </div>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Viewport</span>
-                        <span class="meta-field-val" id="detailViewport">–</span>
-                    </div>
-                    <div class="meta-field-row">
-                        <span class="meta-field-label">Language</span>
-                        <span class="meta-field-val" id="detailLocale">en</span>
+                    <div class="session-env-grid">
+                        <div class="session-env-tile"><span class="session-env-label">Device</span><span class="session-env-val" id="detailDevice">–</span></div>
+                        <div class="session-env-tile"><span class="session-env-label">System</span><span class="session-env-val" id="detailOs">–</span></div>
+                        <div class="session-env-tile"><span class="session-env-label">Browser</span><span class="session-env-val" id="detailBrowser">–</span></div>
+                        <div class="session-env-tile"><span class="session-env-label">Language</span><span class="session-env-val" id="detailLocale">–</span></div>
+                        <div class="session-env-tile"><span class="session-env-label">Screen</span><span class="session-env-val" id="detailScreen">–</span></div>
+                        <div class="session-env-tile"><span class="session-env-label">Viewport</span><span class="session-env-val" id="detailViewport">–</span></div>
                     </div>
                     <p class="session-consent-notice" id="detailConsentNotice" hidden></p>
-                </div>
-            </div>
+                </section>
+            </aside>
         </div>
     </div>
 </div>

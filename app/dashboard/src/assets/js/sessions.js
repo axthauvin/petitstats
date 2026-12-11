@@ -669,6 +669,14 @@ const SessionsPage = {
       daysMap.get(dayKey).push(s);
     });
 
+    // The revenue column only shows on websites whose visitors bought something here.
+    const hasRevenue = sorted.some((s) => s.revenue > 0);
+    container.classList.toggle("has-revenue", hasRevenue);
+    // The column titles sit right above the rows, under the first day.
+    let head = `
+      <div class="session-row session-row--head" aria-hidden="true">
+        <span>Visitor</span><span>Source</span><span>Activity</span>${hasRevenue ? "<span>Revenue</span>" : ""}<span>Duration</span><span>Last seen</span><span></span>
+      </div>`;
     let html = "";
     daysMap.forEach((daySessions, dayKey) => {
       if (dayKey) {
@@ -684,70 +692,83 @@ const SessionsPage = {
           </div>
         `;
       }
-
-      daySessions.forEach((s) => {
-        // Seeded by the visitor, so that the visits of one person share their avatar.
-        const visitorId = s.visitor_id || s.session_id;
-        const avatarUrl = s.avatar_url || Icons.getDiceBearGlyphUrl(visitorId);
-        const fallbackSvg = Icons.getIdenticonSvgDataUri(visitorId, 40);
-        const visitBadge = this.visitsBadge(s);
-        const country = s.country || "Unknown";
-        const countryCode = s.country_code || "UN";
-        const city = s.city || "";
-        const source = s.source || { name: s.referrer || "Direct", category: "referral" };
-        const os = s.os || "Unknown OS";
-        const browser = s.browser || "Unknown Browser";
-        const timeAgo = s.time_ago || s.last_active_at;
-        const duration = s.duration_label || "0s";
-        const pageviewCount = Number(s.pageview_count) || 0;
-        const eventCount = Number(s.event_count) || 0;
-        const siteId = window.App?.currentSiteId || "";
-        const flowChips = null;
-
-        html += `
-          <div class="session-card-item" onclick="SessionsPage.inspectSession('${s.session_id}', '${siteId}')" title="Inspect session journey">
-              <div class="session-card-left">
-                  <div class="session-avatar-wrap">
-                      <img src="${avatarUrl}" alt="Avatar" class="session-avatar-img" onerror="this.onerror=null; this.src='${fallbackSvg}';">
-                      <span class="session-status-dot"></span>
-                  </div>
-                  <div class="session-card-info">
-                      <div class="session-card-title-row">
-                          <span class="session-visitor-name session-id-full" title="Visitor ${this.escapeHtml(visitorId)}">Visitor ${this.escapeHtml(visitorId)}</span>
-                          <span class="session-badge-country">
-                              ${Icons.getCountryFlag(countryCode, { size: 14 })}
-                              <span>${this.escapeHtml(city ? `${country}, ${city}` : country)}</span>
-                          </span>
-                          ${visitBadge}
-                      </div>
-                      <div class="session-card-sub-row">
-                          <span class="session-meta-item">${Icons.getBrowserIcon(browser, 14)} ${this.escapeHtml(browser)}</span>
-                          <span class="session-meta-divider">·</span>
-                          <span class="session-meta-item">${Icons.getOsIcon(os, 14)} ${this.escapeHtml(os)}</span>
-                          <span class="session-meta-divider">·</span>
-                          <span class="session-meta-item" title="Source: ${this.escapeHtml(source.name)}">${Icons.get(source.category === "ai" ? "bot" : "globe", { size: 12 })} ${this.escapeHtml(source.name)}</span>
-                          <span class="session-meta-divider">·</span>
-                          <span class="session-meta-item" title="${pageviewCount} page view${pageviewCount === 1 ? "" : "s"}">${Icons.get("file-text", { size: 12 })} ${pageviewCount} page view${pageviewCount === 1 ? "" : "s"}</span>
-                          <span class="session-meta-divider">·</span>
-                          <span class="session-meta-item" title="${eventCount} event${eventCount === 1 ? "" : "s"}">${Icons.get("zap", { size: 12 })} ${eventCount} event${eventCount === 1 ? "" : "s"}</span>
-                          ${s.revenue > 0 ? `<span class="session-meta-divider">·</span><span class="session-revenue-badge" title="Spent during these visits">${Icons.get("banknote", { size: 12 })} ${this.escapeHtml(RevenuePage.money(s.revenue, s.currency))}</span>` : ""}
-                          ${flowChips ? `<span class="session-meta-divider">|</span><div class="session-flow-bar">${flowChips}</div>` : ""}
-                      </div>
-                  </div>
-              </div>
-              <div class="session-card-right">
-                  <div class="session-time-block">
-                      <span class="session-card-time">${this.escapeHtml(timeAgo)}</span>
-                      <span class="session-card-duration">Duration: ${duration}</span>
-                  </div>
-                  <span class="session-card-chevron">${Icons.get("chevron-right", { size: 16 })}</span>
-              </div>
-          </div>
-        `;
-      });
+      html += head;
+      head = "";
+      daySessions.forEach((s) => { html += this.sessionRow(s, hasRevenue); });
     });
 
     container.innerHTML = html;
+  },
+
+  /**
+   * One visitor in the list: who they are (place, device, system, browser),
+   * where they came from and landed, what they did, what they spent, and when.
+   */
+  sessionRow(s, hasRevenue) {
+    // Seeded by the visitor, so that the visits of one person share their avatar.
+    const visitorId = s.visitor_id || s.session_id;
+    const avatarUrl = s.avatar_url || Icons.getDiceBearGlyphUrl(visitorId);
+    const fallbackSvg = Icons.getIdenticonSvgDataUri(visitorId, 40);
+    const shortId = String(visitorId).replace(/^vid_/, "").slice(0, 6);
+    const place = [s.city, s.country || "Unknown"].filter(Boolean).join(", ");
+    const device = s.device || "Desktop";
+    const os = s.os || "Unknown OS";
+    const browser = s.browser || "Unknown browser";
+    const pages = Number(s.pageview_count) || 0;
+    const events = Number(s.event_count) || 0;
+    const lastSeen = this.parseTimestamp(s.last_active_at || s.started_at);
+    const isLive = lastSeen && Date.now() - lastSeen.getTime() < 5 * 60 * 1000;
+    const siteId = window.App?.currentSiteId || "";
+    const revenue = s.revenue > 0 ? RevenuePage.money(s.revenue, s.currency) : "";
+
+    return `
+      <div class="session-row" role="button" tabindex="0" onclick="SessionsPage.inspectSession('${s.session_id}', '${siteId}')"
+           onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }" title="Open this visitor's journey">
+        <div class="session-cell session-cell--visitor">
+          <div class="session-avatar-wrap">
+            <img src="${avatarUrl}" alt="" class="session-avatar-img" onerror="this.onerror=null; this.src='${fallbackSvg}';">
+            ${isLive ? '<span class="session-status-dot" title="Active in the last 5 minutes"></span>' : ""}
+          </div>
+          <div class="session-visitor">
+            <div class="session-visitor-top">
+              <span class="session-visitor-name" title="Visitor ${this.escapeHtml(visitorId)}">Visitor ${this.escapeHtml(shortId)}</span>
+              ${revenue ? '<span class="session-tag session-tag--customer">Customer</span>' : ""}
+              ${this.visitsBadge(s)}
+            </div>
+            <div class="session-visitor-meta">
+              <span class="session-chip session-chip--place" title="${this.escapeHtml(place)}">${Icons.getCountryFlag(s.country_code || "UN", { size: 12 })}<span>${this.escapeHtml(place)}</span></span>
+              <span class="session-chip session-chip--tech" title="${this.escapeHtml(device)}">${Icons.getDeviceIcon(device, 13)}<span>${this.escapeHtml(device)}</span></span>
+              <span class="session-chip session-chip--tech" title="${this.escapeHtml(os)}">${Icons.getOsIcon(os, 13)}<span>${this.escapeHtml(os)}</span></span>
+              <span class="session-chip session-chip--tech" title="${this.escapeHtml(browser)}">${Icons.getBrowserIcon(browser, 13)}<span>${this.escapeHtml(browser)}</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="session-cell session-cell--source">
+          ${this.sourceIcon(s.source)}
+          <div class="session-source-text">
+            <span class="session-source-name">${this.escapeHtml(s.source?.name || s.referrer || "Direct / None")}</span>
+            <span class="session-sub" title="Landed on ${this.escapeHtml(s.entry_page || "/")}">${this.escapeHtml(s.entry_page || "/")}</span>
+          </div>
+        </div>
+        <div class="session-cell session-cell--activity">
+          <span class="session-activity-counts"><strong>${pages}</strong> ${pages === 1 ? "page" : "pages"}<span class="session-dot-sep">·</span><strong>${events}</strong> ${events === 1 ? "event" : "events"}</span>
+        </div>
+        ${hasRevenue ? `<div class="session-cell session-cell--revenue">${revenue ? `<strong>${this.escapeHtml(revenue)}</strong>` : '<span class="session-muted">—</span>'}</div>` : ""}
+        <div class="session-cell session-cell--duration">${this.escapeHtml(s.duration_label || "0s")}</div>
+        <div class="session-cell session-cell--time">
+          <span>${this.escapeHtml(s.time_ago || "")}</span>
+          ${lastSeen ? `<small>${this.escapeHtml(TimeFormat.time(lastSeen))}</small>` : ""}
+        </div>
+        <span class="session-row-chevron" aria-hidden="true">${Icons.get("chevron-right", { size: 16 })}</span>
+      </div>`;
+  },
+
+  /** The logo of where a visitor came from: its favicon, or a sign for direct visits and AI assistants. */
+  sourceIcon(source) {
+    if (!source || source.category === "direct") return `<span class="session-source-icon is-glyph">${Icons.get("compass", { size: 15 })}</span>`;
+    if (!source.domain) return `<span class="session-source-icon is-glyph">${Icons.get(source.category === "ai" ? "bot" : "link", { size: 14 })}</span>`;
+    return `<span class="session-source-icon"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(source.domain)}&sz=32" alt="" loading="lazy"
+      onerror="this.parentElement.classList.add('is-glyph');"><span class="session-source-fallback">${Icons.get("globe", { size: 14 })}</span></span>`;
   },
 
   renderPagination(data) {
@@ -854,13 +875,11 @@ const SessionsPage = {
       if (el) el.textContent = val;
     };
 
-    const idEl = document.getElementById("detailSessionId");
-    if (idEl) {
-      idEl.textContent = session.visitor_id || sId || "Unknown";
-      idEl.title = `Visitor ${session.visitor_id || sId}`;
-    }
-
     const visitorId = session.visitor_id || sId;
+    const idEl = document.getElementById("detailSessionId");
+    if (idEl) idEl.textContent = visitorId || "Unknown";
+    setTxt("detailVisitorName", `Visitor ${String(visitorId).replace(/^vid_/, "").slice(0, 6)}`);
+
     const avatarUrl = session.avatar_url || Icons.getDiceBearGlyphUrl(visitorId);
     const fallbackSvg = Icons.getIdenticonSvgDataUri(visitorId, 64);
     const avatarImg = document.getElementById("detailAvatarImg");
@@ -871,55 +890,66 @@ const SessionsPage = {
         avatarImg.src = fallbackSvg;
       };
     }
+    const lastSeen = this.parseTimestamp(session.ended_at || session.started_at);
+    const liveDot = document.getElementById("detailLiveDot");
+    if (liveDot) liveDot.hidden = !(lastSeen && Date.now() - lastSeen.getTime() < 5 * 60 * 1000);
 
-    const flagEl = document.getElementById("detailCountryFlag");
-    if (flagEl) {
-      flagEl.innerHTML = Icons.getCountryFlag(countryCode, { size: 16 });
+    const place = [session.city, session.country || "Unknown"].filter(Boolean).join(", ");
+    const placeEl = document.getElementById("detailPlace");
+    if (placeEl) placeEl.innerHTML = `${Icons.getCountryFlag(countryCode, { size: 14 })}<span>${this.escapeHtml(place)}</span>`;
+
+    // What the visitor bought: the orders sent with petitstats.revenue() during these visits.
+    const orders = (session.events || []).filter((evt) => Number(evt.data?._ml_revenue) > 0);
+    const spent = orders.reduce((sum, evt) => sum + Number(evt.data._ml_revenue), 0);
+    const currency = orders.find((evt) => evt.data?.currency)?.data.currency || null;
+    const visitCount = Number(session.visit_count) || 1;
+    const badges = document.getElementById("detailBadges");
+    if (badges) {
+      badges.innerHTML = (spent > 0 ? '<span class="session-tag session-tag--customer">Customer</span>' : "")
+        + (visitCount > 1 ? `<span class="session-badge-returning">${Icons.get("repeat", { size: 11 })}<span>Returning</span></span>` : "");
+    }
+    const spentEl = document.getElementById("detailSpent");
+    if (spentEl) {
+      spentEl.hidden = spent <= 0;
+      spentEl.innerHTML = spent > 0
+        ? `${Icons.get("banknote", { size: 15 })}<span>Spent <strong>${this.escapeHtml(RevenuePage.money(spent, currency))}</strong></span><small>${orders.length} ${orders.length === 1 ? "order" : "orders"}</small>`
+        : "";
     }
 
-    const locationLabel = session.city
-      ? `${session.country || "Unknown"}, ${session.city}`
-      : session.country || "Unknown";
-    setTxt("detailCountryName", locationLabel);
-
-    const techEl = document.getElementById("detailTechRow");
-    if (techEl) {
-      techEl.innerHTML = `
-                <span class="tech-item">${Icons.getOsIcon(session.os, 14)} <span>${this.escapeHtml(session.os || "Unknown OS")}</span></span>
-                <span class="tech-sep">·</span>
-                <span class="tech-item">${Icons.getBrowserIcon(session.browser, 14)} <span>${this.escapeHtml(session.browser || "Unknown Browser")}</span></span>
-            `;
-    }
-
+    setTxt("detailVisitCount", String(visitCount));
     setTxt("detailDuration", session.duration_label || "0s");
     setTxt("detailPageviews", String(session.pageview_count || 0));
     setTxt("detailEventCount", String(session.custom_event_count || 0));
-    const startedAt = this.formatEventTime(session.started_at);
-    const lastActivity = this.formatEventTime(session.ended_at);
-    setTxt("detailStartedAt", startedAt);
-    setTxt("detailLastActivity", lastActivity);
-    setTxt("detailVisitCount", String(Number(session.visit_count) || 1));
+    setTxt("detailStartedAt", this.formatEventTime(session.started_at));
+    setTxt("detailLastActivity", this.formatEventTime(session.ended_at));
+
     const sourceEl = document.getElementById("detailSource");
-    const source = session.source || { name: session.referrer || "Direct / None", url: null };
+    const source = session.source || { name: session.referrer || "Direct / None", url: null, category: "direct" };
     if (sourceEl) {
       const name = this.escapeHtml(source.name || "Direct / None");
-      sourceEl.innerHTML = source.url
-        ? `<a href="${this.escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${name}</a>`
-        : name;
+      sourceEl.innerHTML = `
+        ${this.sourceIcon(source)}
+        <div class="session-source-text">
+          ${source.url ? `<a class="session-source-name" href="${this.escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<span class="session-source-name">${name}</span>`}
+          <span class="session-landing" title="Landing page">Landed on <code>${this.escapeHtml(session.entry_page || "/")}</code></span>
+        </div>`;
     }
 
-    // Extract first event details for screen / locale
-    const firstEvt =
-      session.events && session.events[0] ? session.events[0].data : {};
-    setTxt("detailLocale", firstEvt.language || "en");
-
-    const devEl = document.getElementById("detailDevice");
-    const devVal = session.device || firstEvt.device || "Desktop";
-    if (devEl) {
-      devEl.innerHTML = `<span class="tech-item">${Icons.getDeviceIcon(devVal, 13)} <span>${this.escapeHtml(devVal)}</span></span>`;
-    }
-    setTxt("detailScreen", firstEvt.screen || "Not collected");
-    setTxt("detailViewport", firstEvt.viewport || "Not collected");
+    // Screen and language come from the first event, which the tracker sends them with.
+    const firstEvt = session.events && session.events[0] ? session.events[0].data : {};
+    const tech = (icon, label) => `${icon}<span>${this.escapeHtml(label)}</span>`;
+    const notCollected = '<span class="session-env-missing">Not collected</span>';
+    const device = session.device || firstEvt.device || "Desktop";
+    const setHtml = (id, html) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    };
+    setHtml("detailDevice", tech(Icons.getDeviceIcon(device, 14), device));
+    setHtml("detailOs", tech(Icons.getOsIcon(session.os, 14), session.os || "Unknown"));
+    setHtml("detailBrowser", tech(Icons.getBrowserIcon(session.browser, 14), session.browser || "Unknown"));
+    setHtml("detailLocale", firstEvt.language ? this.escapeHtml(firstEvt.language) : notCollected);
+    setHtml("detailScreen", firstEvt.screen ? this.escapeHtml(firstEvt.screen) : notCollected);
+    setHtml("detailViewport", firstEvt.viewport ? this.escapeHtml(firstEvt.viewport) : notCollected);
     const consentNotice = document.getElementById("detailConsentNotice");
     if (consentNotice) {
       const hasDetailedEnvironment = Boolean(firstEvt.screen && firstEvt.viewport);

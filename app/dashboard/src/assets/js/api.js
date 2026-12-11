@@ -251,6 +251,15 @@ const Api = {
     return data;
   },
 
+  /** Deletes an order shown on the Revenue page, and its copies with the same order_id (administrators only). */
+  async deleteOrder(id, siteId = "") {
+    const params = new URLSearchParams({ id, site_id: siteId || window.App?.currentSiteId });
+    const res = await apiFetch(`${this.base}/revenue.php?${params}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  },
+
   async deleteAnnotation(id, siteId = "") {
     const params = new URLSearchParams({ id, site_id: siteId || window.App?.currentSiteId });
     const res = await apiFetch(`${this.base}/annotations.php?${params}`, { method: "DELETE" });

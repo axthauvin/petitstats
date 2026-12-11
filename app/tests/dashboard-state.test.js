@@ -69,6 +69,17 @@ test('does not relabel daily overview buckets', () => {
   assert.equal(overview.localizeHourlyChartLabels(data), data);
 });
 
+test('names the days of this year without their year in the tooltip', () => {
+  const overview = loadOverview();
+  const thisYear = Date.UTC(new Date().getUTCFullYear(), 0, 5) / 1000;
+  const [day, older] = overview.withShortDays([
+    { timestamp: thisYear, interval_hours: 24, full_label: 'with year' },
+    { timestamp: 1609804800, interval_hours: 24, full_label: 'Tuesday, January 5, 2021' },
+  ]);
+  assert.equal(day.full_label, new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(thisYear * 1000)));
+  assert.equal(older.full_label, 'Tuesday, January 5, 2021');
+});
+
 function loadEvents() {
   const elements = new Map();
   const getEl = (id) => {
@@ -207,11 +218,13 @@ test('dashboard.css includes responsive breakpoints for events', () => {
   assert.ok(css.includes('flex-wrap: wrap'), 'must include flex-wrap');
 });
 
-test('session country badges use a consistent desktop column', () => {
+test('session rows share their columns with the header row', () => {
   const css = fs.readFileSync(path.join(root, 'dashboard/src/assets/css/dashboard.css'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'dashboard/src/assets/js/sessions.js'), 'utf8');
 
-  assert.match(css, /\.session-card-title-row\s*\{\s*display: grid;\s*grid-template-columns: minmax\(260px, 330px\)/);
-  assert.match(css, /\.session-badge-country\s*\{[\s\S]*?justify-self: start;/);
+  assert.match(css, /\.session-row \{[\s\S]*?grid-template-columns: var\(--session-cols\);/);
+  assert.match(css, /\.sessions-cards-container\.has-revenue \{ --session-cols:/);
+  assert.match(js, /session-row session-row--head/);
 });
 
 test('session timeline endpoint labels align with their marker', () => {

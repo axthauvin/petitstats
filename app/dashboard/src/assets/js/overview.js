@@ -12,6 +12,9 @@ const OverviewPage = {
   chartType: "line",
   activePageTab: "paths",
   activeEnvTab: "browsers",
+  // Money brought in during the period (RevenueReport::overview()), null without any order.
+  revenue: null,
+  REVENUE_COLOR: "#10b981",
 
   init() {
     this.chart = new PetitstatsChart("overviewChart", "chartTooltip", {
@@ -19,6 +22,15 @@ const OverviewPage = {
       showForecast: true,
       onPointClick: (item) => this.openSessionsForPoint(item),
       annotations: ChartAnnotations.chartOptions(),
+      metricDetail: (key, item) => (key === "visitors" ? this.visitorsSplit(item) : ""),
+      money: {
+        key: "revenue",
+        label: "Revenue",
+        color: this.REVENUE_COLOR,
+        format: (value) => this.money(value),
+        axisFormat: (value) => this.money(value, { compact: true }),
+        details: (item) => this.revenueDetails(item.orders, item.revenue, item.visitors, item.buyers, "visitor"),
+      },
     });
     ChartAnnotations.attach(this.chart);
     this.botsChart = new PetitstatsChart("botsChart", "botsChartTooltip", {
@@ -45,6 +57,7 @@ const OverviewPage = {
     });
     this.bindEvents();
     this.bindFilterEvents();
+    this.bindRowHoverCard();
   },
 
   /**
@@ -108,7 +121,8 @@ const OverviewPage = {
       btn.addEventListener("click", () => {
         const seriesKey = btn.dataset.series;
         if (this.chart) {
-          this.chart.toggleSeries(seriesKey);
+          if (seriesKey === "revenue") this.chart.toggleMoney();
+          else this.chart.toggleSeries(seriesKey);
           if (this.chart.isSeriesActive(seriesKey)) {
             btn.classList.add("active");
           } else {
@@ -183,6 +197,7 @@ const OverviewPage = {
       // A newer request (e.g. another filter click) superseded this one
       if (token !== this._loadToken) return;
       this.currentData = data;
+      this.revenue = data.revenue || null;
       this.updateTrackingModeNotice(activeSite);
 
       // Populate sites dropdown if needed
@@ -195,6 +210,7 @@ const OverviewPage = {
         showSessionsLink: true,
       });
       this.renderSummary(data.summary);
+      this.renderRevenueLegend();
       this.renderChart(data.timeseries);
       ChartAnnotations.load(activeSite);
       this.renderPages();
@@ -348,8 +364,62 @@ const OverviewPage = {
 
   renderChart(timeseries) {
     if (this.chart) {
-      this.chart.setData(this.localizeHourlyChartLabels(timeseries));
+      this.chart.setData(this.withShortDays(this.localizeHourlyChartLabels(this.withRevenue(timeseries))));
     }
+  },
+
+  /** New and returning visitors of a chart slot, as a bar under its visitors. */
+  visitorsSplit(item) {
+    const visitors = Number(item.visitors) || 0;
+    const returning = Math.min(visitors, Number(item.returning_visitors) || 0);
+    if (!visitors) return "";
+    const share = (returning / visitors) * 100;
+    return `
+      <div class="chart-tooltip-split">
+        <div class="chart-tooltip-split-bar"><span style="width: ${100 - share}%; background: #a78bfa;"></span>${returning ? `<span style="width: ${share}%; background: #cbd5e1;"></span>` : ""}</div>
+        <div class="chart-tooltip-split-labels"><span><strong>${(visitors - returning).toLocaleString()}</strong> new</span><span><strong>${returning.toLocaleString()}</strong> returning</span></div>
+      </div>`;
+  },
+
+  /** The chart slots with the money of each, from the slots of the revenue overview, in the same order. */
+  withRevenue(timeseries) {
+    const slots = this.revenue?.slots;
+    if (!Array.isArray(timeseries) || !slots) return timeseries;
+    return timeseries.map((point, i) => ({ ...point, revenue: 0, orders: 0, buyers: 0, ...slots[i] }));
+  },
+
+  /** The revenue total beside the traffic ones, and its toggle, for websites that made money. */
+  renderRevenueLegend() {
+    const has = Boolean(this.revenue);
+    document.getElementById("chartRevenueIndicator").hidden = !has;
+    document.getElementById("chartRevenueToggle").hidden = !has;
+    if (has) document.getElementById("chartTotalRevenue").textContent = this.money(this.revenue.revenue, { compact: true });
+  },
+
+  /** An amount in the website's currency, without cents from 100 on (or in short form, like 1.2k). */
+  money(value, { compact = false } = {}) {
+    const amount = Number(value) || 0;
+    const options = compact
+      ? { notation: "compact", maximumFractionDigits: amount >= 1000 ? 1 : 0 }
+      : { minimumFractionDigits: amount >= 100 || amount === 0 ? 0 : 2, maximumFractionDigits: amount >= 100 ? 0 : 2 };
+    const currency = this.revenue?.currency;
+    try {
+      if (currency) return amount.toLocaleString("en-US", { style: "currency", currency, ...options });
+    } catch (e) {}
+    return amount.toLocaleString("en-US", options);
+  },
+
+  /**
+   * Orders, revenue per visitor (or per visit) and the share of them who
+   * bought, for a slot of the chart or a row of a breakdown.
+   */
+  revenueDetails(orders, revenue, people, buyers, noun) {
+    const rows = [["Orders", Number(orders || 0).toLocaleString()]];
+    if (people > 0) {
+      rows.push([`Revenue/${noun}`, this.money(revenue / people)]);
+      rows.push(["Conversion rate", `${Math.min(100, (buyers / people) * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`]);
+    }
+    return rows;
   },
 
   /**
@@ -385,7 +455,18 @@ const OverviewPage = {
     return timeseries.map((point) => (point.next ? { ...localize(point), next: localize(point.next) } : localize(point)));
   },
 
-  /** Open the Sessions page with the day represented by a chart point selected. */
+  /** Days of this year are named without their year in the tooltip: "Monday, December 7". */
+  withShortDays(timeseries) {
+    if (!Array.isArray(timeseries) || !timeseries.every((point) => Number(point.interval_hours) === 24)) return timeseries;
+    const year = new Date().getUTCFullYear();
+    const formatter = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    const shorten = (point) => {
+      const date = new Date(Number(point.timestamp) * 1000);
+      return Number.isFinite(date.getTime()) && date.getUTCFullYear() === year ? { ...point, full_label: formatter.format(date) } : point;
+    };
+    return timeseries.map((point) => (point.next ? { ...shorten(point), next: shorten(point.next) } : shorten(point)));
+  },
+
   /** Opens the sessions of a chart point: its day, or its hour on an hourly chart. */
   openSessionsForPoint(item) {
     if (window.SessionsPage?.showSlot(item)) Filters.openSessions();
@@ -463,8 +544,11 @@ const OverviewPage = {
       return;
     }
 
+    const revenueBySource = new Map((this.revenue?.sources || []).map((row) => [row.id, row]));
+    const widths = this.barWidths(referrers.map((r) => [r.percentage || 0, revenueBySource.get(r.id)]));
+    this.hoverRows.source = [];
     list.innerHTML = referrers
-      .map((r) => {
+      .map((r, index) => {
         const isDirect = r.id === "direct" || r.domain === "direct";
         const domain = isDirect ? "Direct / None" : r.domain;
         const label = r.name || domain;
@@ -478,9 +562,11 @@ const OverviewPage = {
                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" />
                    <span class="pill-icon-fallback" style="display:none;">${Icons.get("globe", { size: 15, color: "#64748b" })}</span>`;
 
+        const revenue = revenueBySource.get(r.id);
+        this.hoverRows.source.push({ name: label, icon: iconHtml, count: r.visits, countLabel: "Visits", noun: "visit", revenue: revenue?.revenue || 0, orders: revenue?.orders || 0, buyers: revenue?.sessions || 0 });
         return `
-                <li class="${this.rowClass("source", r.id || r.domain)}">
-                    <div class="pill-progress-bg" style="width: ${pct}%;"></div>
+                <li class="${this.rowClass("source", r.id || r.domain)}" data-hover-list="source" data-hover-index="${index}">
+                    ${this.rowBars(widths[index])}
                     <div class="pill-left">
                         ${iconHtml}
                         ${r.url ? `<a class="pill-title pill-source-link" href="${this.escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" title="Open ${this.escapeHtml(label)}">${this.escapeHtml(label)}</a>` : `<span class="pill-title" title="${this.escapeHtml(label)}">${this.escapeHtml(label)}</span>`}
@@ -712,13 +798,18 @@ const OverviewPage = {
       return;
     }
 
+    const revenueByCountry = new Map((this.revenue?.countries || []).map((row) => [row.name, row]));
+    const widths = this.barWidths(countries.map((c) => [c.percentage || 0, revenueByCountry.get(c.name)]));
+    this.hoverRows.country = [];
     list.innerHTML = countries
-      .map((c) => {
+      .map((c, index) => {
         const code = c.code || "UN";
         const pct = c.percentage || 0;
+        const revenue = revenueByCountry.get(c.name);
+        this.hoverRows.country.push({ name: c.name, icon: Icons.getCountryFlag(code, { size: 14 }), count: c.count, countLabel: "Visitors", noun: "visitor", revenue: revenue?.revenue || 0, orders: revenue?.orders || 0, buyers: revenue?.buyers || 0 });
         return `
-                <li class="${this.rowClass("country", c.name)}">
-                    <div class="pill-progress-bg" style="width: ${pct}%;"></div>
+                <li class="${this.rowClass("country", c.name)}" data-hover-list="country" data-hover-index="${index}">
+                    ${this.rowBars(widths[index])}
                     <div class="pill-left">
                         ${Icons.getCountryFlag(code, { size: 14 })}
                         <span class="pill-title">${this.escapeHtml(c.name)}</span>
@@ -733,6 +824,75 @@ const OverviewPage = {
             `;
       })
       .join("");
+  },
+
+  /**
+   * Widths of the traffic bar of each row (its share of the traffic) and of
+   * the revenue bar after it (its share of the revenue), scaled down
+   * together when the longest pair would not fit.
+   *
+   * @param {Array<[number, ?{revenue: number}]>} rows the traffic percentage and revenue of each row
+   */
+  barWidths(rows) {
+    const total = this.revenue?.revenue || 0;
+    const widths = rows.map(([pct, revenue]) => ({ traffic: pct, money: total > 0 ? ((revenue?.revenue || 0) / total) * 100 : 0 }));
+    const longest = Math.max(100, ...widths.map((width) => width.traffic + width.money));
+    return widths.map((width) => ({ traffic: (width.traffic * 100) / longest, money: (width.money * 100) / longest }));
+  },
+
+  rowBars({ traffic, money }) {
+    return `<div class="pill-progress-bg" style="width: ${traffic}%;"></div>${money > 0 ? `<div class="pill-revenue-bg" style="left: ${traffic}%; width: ${money}%;"></div>` : ""}`;
+  },
+
+  // What the hover card of each breakdown row shows, by list.
+  hoverRows: {},
+
+  /**
+   * A card beside the hovered referrer or country, for websites that made
+   * money: its traffic and revenue side by side, like the chart's tooltip.
+   */
+  bindRowHoverCard() {
+    const grid = document.querySelector("#page-overview .overview-breakdowns-grid");
+    if (!grid) return;
+    const card = document.createElement("div");
+    card.className = "chart-tooltip breakdown-hover-card";
+    card.setAttribute("role", "tooltip");
+    document.body.appendChild(card);
+
+    let current = null;
+    const hide = () => { current = null; card.classList.remove("visible"); };
+    grid.addEventListener("mousemove", (event) => {
+      const row = event.target.closest("[data-hover-list]");
+      if (!row || !this.revenue || event.target.closest(".pill-actions")) return hide();
+      const item = this.hoverRows[row.dataset.hoverList]?.[Number(row.dataset.hoverIndex)];
+      if (!item) return hide();
+      if (current !== item) {
+        current = item;
+        card.innerHTML = this.hoverCardHtml(item);
+        card.classList.add("visible");
+      }
+      // Under the pointer, kept on screen: on its left near the right edge.
+      const gap = 14;
+      const width = card.offsetWidth;
+      const height = card.offsetHeight;
+      const left = event.clientX + gap + width <= window.innerWidth - 8 ? event.clientX + gap : event.clientX - gap - width;
+      const top = Math.min(event.clientY + gap, window.innerHeight - height - 8);
+      card.style.left = `${Math.max(8, left)}px`;
+      card.style.top = `${Math.max(8, top)}px`;
+    });
+    grid.addEventListener("mouseleave", hide);
+    window.addEventListener("scroll", hide, { passive: true });
+  },
+
+  hoverCardHtml(item) {
+    const details = item.revenue > 0 ? this.revenueDetails(item.orders, item.revenue, item.count, item.buyers, item.noun) : [];
+    return `
+      <div class="chart-tooltip-date"><span class="breakdown-hover-icon">${item.icon}</span><span class="chart-tooltip-date-text">${this.escapeHtml(item.name)}</span></div>
+      <div class="chart-tooltip-metrics-list">
+        <div class="chart-tooltip-metric"><span class="chart-tooltip-dot" style="background: #60a5fa;"></span><span class="chart-tooltip-name">${item.countLabel}</span><span class="chart-tooltip-val">${item.count.toLocaleString()}</span></div>
+        <div class="chart-tooltip-metric"><span class="chart-tooltip-dot" style="background: ${this.REVENUE_COLOR};"></span><span class="chart-tooltip-name">Revenue</span><span class="chart-tooltip-val">${this.money(item.revenue)}</span></div>
+      </div>
+      ${details.length ? `<dl class="chart-tooltip-details is-flush">${details.map(([label, text]) => `<div><dt>${label}</dt><dd>${text}</dd></div>`).join("")}</dl>` : ""}`;
   },
 
   escapeHtml(str) {

@@ -8,11 +8,48 @@
 .revenue-row-value small { color:var(--text-muted); font-size:10.5px; }
 .revenue-latest-card { margin-bottom:24px; }
 .revenue-muted { color:var(--text-muted); }
-.revenue-setup { max-width:640px; margin:12px auto 40px; padding:28px; background:var(--bg-surface); border:1px solid var(--border); border-radius:11px; box-shadow:var(--shadow-sm); }
-.revenue-setup h2 { margin:0 0 8px; font-size:17px; letter-spacing:-.01em; }
-.revenue-setup p { margin:0 0 14px; color:var(--text-secondary); font-size:13.5px; line-height:1.55; }
-.revenue-setup pre { margin:0 0 14px; padding:12px 14px; overflow-x:auto; background:#0f172a; color:#e2e8f0; border-radius:8px; font-size:12.5px; }
-.revenue-setup a { color:#2563eb; font-size:13px; font-weight:600; text-decoration:none; }
+/* Empty state: how revenue gets here, then the code on demand */
+.revenue-empty { max-width:760px; margin:8px auto 40px; padding:34px 34px 30px; background:var(--bg-surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-sm); text-align:center; }
+.revenue-flow { position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin:0 0 30px; padding:0; list-style:none; }
+/* The dashed path the money follows, behind the three pictures */
+.revenue-flow::before { content:""; position:absolute; top:46px; left:16%; right:16%; border-top:2px dashed #cbd5e1; }
+.revenue-flow-step { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12.5px; color:var(--text-muted); }
+.revenue-flow-step strong { margin-top:10px; color:var(--text-primary); font-size:13.5px; }
+.revenue-flow-art { position:relative; display:flex; align-items:center; justify-content:center; width:148px; height:92px; border:1px solid #e2e8f0; border-radius:14px; background:#f8fafc; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+.revenue-flow-art--sources { flex-direction:column; gap:5px; }
+.revenue-chip { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border:1px solid #e2e8f0; border-radius:999px; background:#fff; color:#334155; font-size:11px; font-weight:600; }
+.revenue-chip img, .revenue-chip svg { flex-shrink:0; border-radius:2px; }
+.revenue-flow-art--order { background:#ecfdf5; border-color:#a7f3d0; }
+.revenue-receipt { display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:10px; background:#fff; box-shadow:0 6px 16px -8px rgba(6,95,70,.35); }
+.revenue-receipt-check { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:#10b981; color:#fff; }
+.revenue-receipt-text { display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; }
+.revenue-receipt-text small { color:#64748b; font-size:10px; }
+.revenue-receipt-text b { color:#065f46; font-size:15px; font-variant-numeric:tabular-nums; }
+.revenue-flow-art--chart { align-items:flex-end; gap:7px; padding:14px 18px 0; box-sizing:border-box; }
+.revenue-flow-art--chart span { flex:1; border-radius:4px 4px 0 0; background:linear-gradient(#34d399,#10b981); }
+.revenue-flow-art--chart span:nth-child(odd) { opacity:.55; }
+.revenue-empty-text h2 { margin:0 0 6px; font-size:19px; letter-spacing:-.015em; }
+.revenue-empty-text p { max-width:480px; margin:0 auto; color:var(--text-secondary); font-size:13.5px; line-height:1.55; }
+.revenue-empty-actions { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:20px; }
+.revenue-empty-actions .btn-primary { padding:9px 16px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; }
+.revenue-empty-link { color:#2563eb; font-size:13px; font-weight:600; text-decoration:none; }
+.revenue-empty-link:hover { text-decoration:underline; }
+.revenue-setup-guide { margin-top:22px; padding-top:20px; border-top:1px solid var(--border); text-align:left; }
+.revenue-setup-guide p { margin:0 0 12px; color:var(--text-secondary); font-size:13px; line-height:1.55; }
+.revenue-setup-guide pre { margin:0; padding:12px 14px; overflow-x:auto; background:#0f172a; color:#e2e8f0; border-radius:9px; font-size:12.5px; }
+@media (max-width: 700px) {
+  .revenue-empty { padding:24px 18px; }
+  .revenue-flow { grid-template-columns:1fr; gap:22px; }
+  .revenue-flow::before { display:none; }
+  .revenue-empty-actions { flex-direction:column; gap:12px; }
+}
+
+/* Taking an order back */
+.revenue-actions-col { width:40px; }
+.revenue-delete-btn { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--text-muted); cursor:pointer; opacity:0; transition:var(--transition); }
+.revenue-latest-card tbody tr:hover .revenue-delete-btn, .revenue-delete-btn:focus-visible { opacity:1; }
+.revenue-delete-btn:hover { border-color:#fecaca; background:#fef2f2; color:#dc2626; }
+@media (hover: none) { .revenue-delete-btn { opacity:1; } }
 @media (max-width: 1050px) { .revenue-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .revenue-kpis .event-insight { border-bottom:1px solid var(--border); } }
 @media (max-width: 700px) { .revenue-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 

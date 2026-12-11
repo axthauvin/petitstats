@@ -166,6 +166,17 @@ final class SiteAnalytics
         return (new RevenueReport($this->query, $this->summary))->get();
     }
 
+    /**
+     * Revenue beside the traffic, null without any order in the period.
+     *
+     * @param list<array{timestamp: int|float}> $slots the slots of timeseries()
+     * @see RevenueReport::overview()
+     */
+    public function revenueOverview(array $slots): ?array
+    {
+        return (new RevenueReport($this->query, $this->summary))->overview($slots);
+    }
+
     /** @see SessionsReport::latest() */
     public function latestVisits(int $limit = 10): array
     {

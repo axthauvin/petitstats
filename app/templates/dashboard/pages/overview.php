@@ -98,6 +98,11 @@
                         <span class="metric-val" id="chartTotalVisitors">0</span>
                         <span class="metric-name">Visitors</span>
                     </div>
+                    <div class="chart-metric-indicator" id="chartRevenueIndicator" title="Revenue from the orders of the period" hidden>
+                        <span class="metric-color-dot" style="background: #10b981;"></span>
+                        <span class="metric-val" id="chartTotalRevenue">0</span>
+                        <span class="metric-name">Revenue</span>
+                    </div>
                 </div>
             </div>
             <div class="chart-header-controls">
@@ -109,6 +114,10 @@
                     <button type="button" class="chart-toggle-btn active" data-series="visitors">
                         <span class="toggle-dot" style="background: #a78bfa;"></span>
                         <span>Visitors</span>
+                    </button>
+                    <button type="button" class="chart-toggle-btn active" data-series="revenue" id="chartRevenueToggle" hidden>
+                        <span class="toggle-dot" style="background: #10b981;"></span>
+                        <span>Revenue</span>
                     </button>
                 </div>
                 <div class="chart-metric-toggles" id="chartTypeToggles" title="Choose chart type">

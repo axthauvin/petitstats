@@ -188,3 +188,19 @@
 @media (max-width: 640px) {
   .chart-note-btn span { display: none; }
 }
+
+/* Revenue beside the traffic, for websites that made money */
+.chart-toggle-btn[hidden], .chart-metric-indicator[hidden] { display: none; }
+.pill-revenue-bg { position: absolute; top: 0; bottom: 0; background: #bbf0d4; border-radius: 0 7px 7px 0; pointer-events: none; z-index: 0; transition: left 0.35s ease, width 0.35s ease; }
+/* The revenue bar continues the traffic bar: square where they meet. */
+.clean-pill-row:has(.pill-revenue-bg) .pill-progress-bg { border-radius: 7px 0 0 7px; }
+.clean-pill-row.is-filtered .pill-revenue-bg { background: #a7ebc9; }
+
+.breakdown-hover-card { position: fixed; z-index: 1000; width: 236px; }
+.breakdown-hover-icon { display: inline-flex; flex-shrink: 0; align-items: center; }
+.breakdown-hover-icon img, .breakdown-hover-icon svg { width: 14px; height: 14px; border-radius: 3px; }
+.breakdown-hover-icon .pill-icon-fallback { display: none !important; }
+.chart-tooltip-details.is-flush { padding: 10px 0 0; border-top: 1px solid #f1f5f9; }
+/* Taller than the other charts: room for the tooltip beside a point without hiding the rest. */
+#page-overview .full-width-chart .canvas-wrapper { height: 340px; }
+@media (max-width: 767px) { #page-overview .full-width-chart .canvas-wrapper { height: 280px; } }
