@@ -1506,33 +1506,18 @@ html.nav-compact .sidebar-user-row {
     height: 100%;
 }
 
-.hour-timeline-area {
-    fill: var(--primary);
-    opacity: 0.1;
-}
-
+/* The Visitors series of the Overview chart: the day in transparency, the chosen hour in full */
 .hour-timeline-line {
     fill: none;
-    stroke: var(--primary);
-    stroke-width: 1.5;
-    opacity: 0.3;
+    stroke: #a78bfa;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.hour-timeline.is-whole-day .hour-timeline-area {
-    opacity: 0.18;
-}
-
-.hour-timeline.is-whole-day .hour-timeline-line {
-    opacity: 0.85;
-}
-
-.hour-timeline-area.is-selected {
+.hour-timeline:not(.is-whole-day) .hour-timeline-area:not(.is-selected),
+.hour-timeline:not(.is-whole-day) .hour-timeline-line:not(.is-selected) {
     opacity: 0.45;
-}
-
-.hour-timeline-line.is-selected {
-    stroke-width: 2;
-    opacity: 1;
 }
 
 .hour-timeline.is-loading .hour-timeline-graph {
@@ -1544,9 +1529,9 @@ html.nav-compact .sidebar-user-row {
     top: 0;
     bottom: 0;
     width: calc(100% / 24);
-    border: 1.5px solid var(--primary);
+    border: 1.5px solid #a78bfa;
     border-radius: 4px;
-    background: rgba(79, 70, 229, 0.06);
+    background: rgba(167, 139, 250, 0.08);
     pointer-events: none;
     transition: left 0.12s ease;
 }

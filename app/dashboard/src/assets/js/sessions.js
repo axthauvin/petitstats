@@ -386,6 +386,47 @@ const SessionsPage = {
     this.load();
   },
 
+  /**
+   * A smooth SVG path through the points that never overshoots them (monotone
+   * cubic), like the Overview chart: a curve between two counts stays between them.
+   */
+  smoothPath(points) {
+    const n = points.length;
+    const slopes = [];
+    for (let i = 0; i < n - 1; i++) {
+      slopes.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
+    }
+    const tangents = points.map((_, i) => {
+      if (i === 0) return slopes[0];
+      if (i === n - 1) return slopes[n - 2];
+      return slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
+    });
+    for (let i = 0; i < n - 1; i++) {
+      if (slopes[i] === 0) {
+        tangents[i] = 0;
+        tangents[i + 1] = 0;
+        continue;
+      }
+      const a = tangents[i] / slopes[i];
+      const b = tangents[i + 1] / slopes[i];
+      const h = a * a + b * b;
+      if (h > 9) {
+        const t = 3 / Math.sqrt(h);
+        tangents[i] = t * a * slopes[i];
+        tangents[i + 1] = t * b * slopes[i];
+      }
+    }
+    const f = (v) => v.toFixed(2);
+    let d = `M${f(points[0][0])},${f(points[0][1])}`;
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = points[i];
+      const [x1, y1] = points[i + 1];
+      const dx = (x1 - x0) / 3;
+      d += ` C${f(x0 + dx)},${f(y0 + tangents[i] * dx)} ${f(x1 - dx)},${f(y1 - tangents[i + 1] * dx)} ${f(x1)},${f(y1)}`;
+    }
+    return d;
+  },
+
   /** Start of an hour of the filtered day, as a Date. */
   hourStart(hour) {
     return new Date(Date.parse(`${this.filters.date}T00:00:00Z`) + hour * 3600 * 1000);
@@ -406,25 +447,30 @@ const SessionsPage = {
     timeline.classList.toggle("is-whole-day", hour === null);
     timeline.classList.toggle("is-loading", !hourly);
 
-    // Graph: one point in the middle of each hour, the area held at both ends of the day.
+    // Graph: the Visitors curve of the Overview, one point in the middle of each hour.
     const graph = document.getElementById("hourTimelineGraph");
     if (graph) {
       const values = hourly || new Array(24).fill(0);
       const max = Math.max(1, ...values);
-      const y = (v) => (56 - 4 - (v / max) * 46).toFixed(2);
-      const points = values.map((v, h) => `${h * 10 + 5},${y(v)}`);
-      const line = `M0,${y(values[0])} L${points.join(" L")} L240,${y(values[23])}`;
+      const points = [[0, values[0]], ...values.map((v, h) => [h * 10 + 5, v]), [240, values[23]]]
+        .map(([x, v]) => [x, 56 - 3 - (v / max) * 47]);
+      const line = this.smoothPath(points);
       const area = `${line} L240,56 L0,56 Z`;
       const clip = hour === null ? "" : `<clipPath id="hourTimelineClip"><rect x="${hour * 10}" y="0" width="10" height="56"></rect></clipPath>`;
+      const curve = (extra = "") => `
+        <path class="hour-timeline-area${extra}" d="${area}" fill="url(#hourTimelineGradient)"></path>
+        <path class="hour-timeline-line${extra}" d="${line}" vector-effect="non-scaling-stroke"></path>`;
       graph.innerHTML = `
-        <defs>${clip}</defs>
-        <path class="hour-timeline-area" d="${area}"></path>
-        <path class="hour-timeline-line" d="${line}" vector-effect="non-scaling-stroke"></path>
-        ${hour === null ? "" : `
-        <g clip-path="url(#hourTimelineClip)">
-          <path class="hour-timeline-area is-selected" d="${area}"></path>
-          <path class="hour-timeline-line is-selected" d="${line}" vector-effect="non-scaling-stroke"></path>
-        </g>`}`;
+        <defs>
+          <linearGradient id="hourTimelineGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="rgb(196, 181, 253)" stop-opacity="0.42"></stop>
+            <stop offset="0.7" stop-color="rgb(221, 214, 254)" stop-opacity="0.05"></stop>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+          </linearGradient>
+          ${clip}
+        </defs>
+        ${curve()}
+        ${hour === null ? "" : `<g clip-path="url(#hourTimelineClip)">${curve(" is-selected")}</g>`}`;
     }
 
     const win = document.getElementById("hourTimelineWindow");
