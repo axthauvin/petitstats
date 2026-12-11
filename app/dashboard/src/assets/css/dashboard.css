@@ -1400,6 +1400,14 @@ html.nav-compact .sidebar-user-row {
     white-space: nowrap;
 }
 
+#sessionsListContainer {
+    transition: opacity 0.15s ease;
+}
+
+#sessionsListContainer.is-updating {
+    opacity: 0.55;
+}
+
 /* Hour slider: the day's graph in transparency, the chosen hour seen through a window */
 .hour-timeline {
     background: var(--bg-surface);

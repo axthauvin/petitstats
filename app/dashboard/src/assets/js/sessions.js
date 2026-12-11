@@ -303,7 +303,7 @@ const SessionsPage = {
       if (e.target.closest("#hourTimelineAll")) this.setHour(null);
     });
 
-    // Dragging moves the window over the day's graph; the list follows when it is dropped.
+    // Dragging moves the window over the day's graph, and the list follows it hour by hour.
     const hourAt = (e) => {
       const rect = track.getBoundingClientRect();
       return Math.max(0, Math.min(23, Math.floor(((e.clientX - rect.left) / rect.width) * 24)));
@@ -314,15 +314,13 @@ const SessionsPage = {
       track.focus({ preventScroll: true });
       track.setPointerCapture(e.pointerId);
       this.draggingHour = true;
-      this.setHour(hourAt(e), { load: false });
+      this.setHour(hourAt(e), { delay: 0 });
     });
     track.addEventListener("pointermove", (e) => {
-      if (this.draggingHour) this.setHour(hourAt(e), { load: false });
+      if (this.draggingHour) this.setHour(hourAt(e), { delay: 120 });
     });
     const drop = () => {
-      if (!this.draggingHour) return;
       this.draggingHour = false;
-      this.scheduleHourLoad(0);
     };
     track.addEventListener("pointerup", drop);
     track.addEventListener("pointercancel", drop);
@@ -339,14 +337,14 @@ const SessionsPage = {
   },
 
   /** Picks an hour of the filtered day (null for the whole day), and reloads the list shortly after. */
-  setHour(hour, { load = true } = {}) {
+  setHour(hour, { delay = 120 } = {}) {
     if (!this.filters.date) return;
     const next = Number.isInteger(hour) ? Math.max(0, Math.min(23, hour)) : null;
     const changed = next !== this.filters.hour;
     this.filters.hour = next;
     this.renderHourTimeline();
     if (changed) this.hourChanged = true;
-    if (load && this.hourChanged) this.scheduleHourLoad(180);
+    this.scheduleHourLoad(delay);
   },
 
   scheduleHourLoad(delay) {
@@ -355,7 +353,7 @@ const SessionsPage = {
     this.hourLoadTimer = setTimeout(() => {
       this.hourChanged = false;
       this.filters.page = 1;
-      this.load();
+      this.load(undefined, undefined, undefined, { quiet: true });
     }, delay);
   },
 
@@ -383,7 +381,7 @@ const SessionsPage = {
     this.hourly = null;
     this.datePicker?.setValue(day);
     this.renderHourTimeline();
-    this.load();
+    this.load(undefined, undefined, undefined, { quiet: true });
   },
 
   /**
@@ -525,7 +523,8 @@ const SessionsPage = {
     this.load();
   },
 
-  async load(range, siteId, customDates) {
+  /** Loads the list; `quiet` keeps the page usable meanwhile, for the hour slider. */
+  async load(range, siteId, customDates, { quiet = false } = {}) {
     if (range) this.filters.range = range;
     if (customDates !== undefined) this.filters.customDates = customDates;
     const activeSite =
@@ -534,12 +533,17 @@ const SessionsPage = {
     Filters.useSite(activeSite);
     Filters.renderBar(document.getElementById("sessionsFilterBar"));
 
+    // Only the latest request is shown, as the slider sends one per hour it crosses.
+    const token = (this.loadToken = (this.loadToken || 0) + 1);
+    const list = document.getElementById("sessionsListContainer");
     try {
-      if (window.App && typeof window.App.setLoading === "function") {
+      if (quiet) list?.classList.add("is-updating");
+      else if (window.App && typeof window.App.setLoading === "function") {
         window.App.setLoading(true, "Loading user sessions...");
       }
 
       const data = await Api.getSessions(this.filters);
+      if (token !== this.loadToken) return;
       this.rawSessions = data.sessions || [];
       this.hourly = Array.isArray(data.hourly) ? data.hourly : null;
       this.renderHourTimeline();
@@ -550,10 +554,12 @@ const SessionsPage = {
       this.renderPagination(data);
       this.restoreSelectedSession(activeSite);
     } catch (err) {
+      if (token !== this.loadToken) return;
       window.App?.displayNoDataMessage(siteId);
       console.error("Error loading sessions:", err);
     } finally {
-      if (window.App && typeof window.App.setLoading === "function") {
+      if (token === this.loadToken) list?.classList.remove("is-updating");
+      if (!quiet && window.App && typeof window.App.setLoading === "function") {
         window.App.setLoading(false);
       }
     }
