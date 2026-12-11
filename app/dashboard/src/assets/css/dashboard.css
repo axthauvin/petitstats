@@ -1718,12 +1718,6 @@ html.nav-compact .sidebar-user-row {
     color: var(--text-muted);
 }
 
-.chart-tooltip-metrics-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
 .canvas-wrapper {
     width: 100%;
     height: 260px;
@@ -1737,33 +1731,33 @@ html.nav-compact .sidebar-user-row {
     cursor: pointer;
 }
 
-/* Floating Chart Hover Tooltip / Légende */
+/* Floating chart tooltip */
 .chart-tooltip {
     position: absolute;
     z-index: 50;
     pointer-events: none;
-    width: min(300px, calc(100% - 8px));
+    width: min(264px, calc(100% - 8px));
     min-width: 0;
-    background: #ffffff;
-    color: #0f172a;
-    padding: 14px 16px;
-    border-radius: 12px;
-    font-family: inherit;
-    box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.2), 0 6px 12px -6px rgba(15, 23, 42, 0.12);
-    border: 1px solid #e2e8f0;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.12s ease, transform 0.1s ease;
-    white-space: nowrap;
-    line-height: 1.4;
     box-sizing: border-box;
-    max-height: 190px;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease;
 }
 .chart-tooltip.is-interactive { pointer-events: auto; }
-
 .chart-tooltip.visible {
     opacity: 1;
     visibility: visible;
@@ -1774,13 +1768,11 @@ html.nav-compact .sidebar-user-row {
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f5f9;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
-    margin-bottom: 6px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #e2e8f0;
-    white-space: nowrap;
 }
 .chart-tooltip-date-text {
     min-width: 0;
@@ -1790,38 +1782,36 @@ html.nav-compact .sidebar-user-row {
 .chart-tooltip-pinned {
     flex-shrink: 0;
     margin-left: auto;
-    padding: 2px 6px;
+    padding: 2px 7px;
     border-radius: 999px;
     background: #dbeafe;
     color: #1d4ed8;
     font-size: 10px;
     font-weight: 700;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
 }
-
 .chart-tooltip-pinned.is-progress,
 .chart-tooltip-pinned.is-forecast {
     background: #f1f5f9;
     color: #475569;
 }
 
-.chart-tooltip-forecast-note {
-    flex-shrink: 0;
-    margin-top: 8px;
-    font-size: 11px;
-    color: #94a3b8;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.chart-tooltip-metrics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 0 1 auto;
+    max-height: 150px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
 }
-
 .chart-tooltip-metric {
     display: flex;
     min-width: 0;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #334155;
 }
 .chart-tooltip-metric.is-actionable {
     width: 100%;
@@ -1830,38 +1820,33 @@ html.nav-compact .sidebar-user-row {
     padding: 4px 5px;
     margin: -4px -5px;
     background: transparent;
+    color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 .chart-tooltip-metric.is-actionable:hover { background: #f1f5f9; }
-
 .chart-tooltip-dot {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 3px;
     background: #818cf8;
-    display: inline-block;
     flex-shrink: 0;
 }
-
-.chart-tooltip-val {
-    margin-left: auto;
-    font-size: 14px;
-    font-weight: 700;
-    color: #0f172a;
-    flex-shrink: 0;
-}
-
 .chart-tooltip-name {
     min-width: 0;
     flex: 1 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
+    color: #475569;
     font-weight: 500;
-    color: #64748b;
+}
+.chart-tooltip-val {
+    margin-left: auto;
+    flex-shrink: 0;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
 }
 .chart-tooltip-anomaly {
     display: inline-flex;
@@ -1877,10 +1862,48 @@ html.nav-compact .sidebar-user-row {
     line-height: 1;
 }
 
+/* A metric split in two, such as new and returning visitors */
+.chart-tooltip-split { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 2px 18px; }
+.chart-tooltip-split-bar { display: flex; height: 5px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.chart-tooltip-split-bar span { height: 100%; }
+.chart-tooltip-split-bar span + span { border-left: 2px solid #ffffff; }
+.chart-tooltip-split-labels { display: flex; justify-content: space-between; gap: 10px; color: #64748b; font-size: 11px; }
+.chart-tooltip-split-labels strong { color: #0f172a; font-weight: 600; }
+
+/* Money of the slot, under its traffic */
+.chart-tooltip-money {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+}
+.chart-tooltip-details {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+}
+.chart-tooltip-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11.5px;
+}
+.chart-tooltip-details dt { color: #64748b; }
+.chart-tooltip-details dd { margin: 0; color: #0f172a; font-weight: 600; }
+
+.chart-tooltip-forecast-note {
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    color: #94a3b8;
+}
 .chart-tooltip-hint {
-    margin-top: 10px;
     padding-top: 9px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #f1f5f9;
     font-size: 11px;
     font-weight: 600;
     color: var(--primary);
@@ -1889,14 +1912,13 @@ html.nav-compact .sidebar-user-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 7px;
-    padding-top: 7px;
-    border-top: 1px solid #e2e8f0;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
 }
 .chart-tooltip-actions button:first-child {
     flex: 1;
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     padding: 7px 9px;
     background: #0f172a;
     color: #ffffff;
@@ -1910,7 +1932,7 @@ html.nav-compact .sidebar-user-row {
     width: 28px;
     height: 28px;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 7px;
     background: #ffffff;
     color: #64748b;
     font: inherit;
@@ -1918,13 +1940,7 @@ html.nav-compact .sidebar-user-row {
     line-height: 1;
     cursor: pointer;
 }
-.chart-tooltip-metrics-list {
-    flex: 0 1 auto;
-    max-height: 84px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-}
+.chart-tooltip-unpin:hover { background: #f1f5f9; color: #0f172a; }
 
 /* ==========================================================================
    5. Overview Page (Inspired by Umami Layout)

@@ -22,6 +22,7 @@ try {
         $availableSites = array_values(array_map([SiteRegistry::class, 'guestView'], array_filter($availableSites, static fn(array $s): bool => !empty($s['is_public']))));
     }
 
+    $timeseries = $analytics->timeseries();
     echo json_encode([
         'success' => true,
         'range' => $analytics->period->range,
@@ -29,7 +30,8 @@ try {
         'available_sites' => $availableSites,
         'filters' => (object) $analytics->filters,
         'summary' => $analytics->summary(),
-        'timeseries' => $analytics->timeseries(),
+        'timeseries' => $timeseries,
+        'revenue' => $analytics->revenueOverview($timeseries),
         'top_pages' => $analytics->topPages(),
         'top_referrers' => $analytics->topReferrers(),
         'top_events' => $analytics->topEvents(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Petitstats\Tests\Analytics;
 
+use Petitstats\Analytics\Orders;
 use Petitstats\Analytics\Period;
 use Petitstats\Analytics\SiteAnalytics;
 use Petitstats\Database\Connections;
@@ -330,6 +331,71 @@ final class SiteAnalyticsTest extends TestCase
         $this->assertSame('/blog', $revenue['breakdowns']['landing_pages'][0]['name']);
         $this->assertSame('France', $revenue['breakdowns']['countries'][0]['name']);
         $this->assertSame(5.0, $revenue['summary']['previous']['revenue']);
+    }
+
+    public function testRevenueOverviewSetsOrdersBesideTheirSlotSourceAndCountry(): void
+    {
+        $this->record('s1', 'v1', 'pageview', ['path' => '/', 'referrer' => 'https://news.ycombinator.com/item'], 3 * 86400);
+        $this->record('s1', 'v1', 'purchase', ['_ml_revenue' => 30, 'country' => 'France'], 3 * 86400 - 60);
+        $this->record('s1', 'v1', 'purchase', ['_ml_revenue' => 10, 'country' => 'France'], 3 * 86400 - 120);
+        $this->record('s2', 'v2', 'pageview', ['path' => '/'], 600);
+        $this->record('s2', 'v2', 'purchase', ['_ml_revenue' => 5, 'country' => 'Spain'], 500);
+        $this->record('s3', 'v3', 'pageview', ['path' => '/'], 400);
+
+        $analytics = $this->analytics('7d');
+        $slots = $analytics->timeseries();
+        $revenue = $analytics->revenueOverview($slots);
+
+        $this->assertNotNull($revenue);
+        $this->assertSame(45.0, $revenue['revenue']);
+        $this->assertSame(3, $revenue['orders']);
+        $this->assertSame(2, $revenue['buyers']);
+        $this->assertCount(count($slots), $revenue['slots']);
+        $paid = array_values(array_filter($revenue['slots'], static fn(array $slot): bool => $slot['orders'] > 0));
+        $this->assertSame([['revenue' => 40.0, 'orders' => 2, 'buyers' => 1], ['revenue' => 5.0, 'orders' => 1, 'buyers' => 1]], $paid);
+        $sources = array_column($revenue['sources'], null, 'id');
+        $this->assertSame(['revenue' => 5.0, 'sessions' => 1, 'id' => 'direct', 'orders' => 1], $sources['direct']);
+        $this->assertSame(1, $sources[array_key_first(array_diff_key($sources, ['direct' => 1]))]['sessions'], 'Two orders in one visit.');
+        $this->assertSame(['revenue' => 40.0, 'buyers' => 1, 'name' => 'France', 'orders' => 2], $revenue['countries'][0]);
+    }
+
+    public function testTimeseriesCountsReturningVisitorsPerSlot(): void
+    {
+        $this->record('before', 'v1', 'pageview', ['path' => '/'], 9 * 86400);
+        $this->record('again', 'v1', 'pageview', ['path' => '/'], 3 * 86400);
+        $this->record('first', 'v2', 'pageview', ['path' => '/'], 3 * 86400);
+        $this->record('once', 'v3', 'pageview', ['path' => '/'], 3 * 86400);
+
+        $slots = array_values(array_filter($this->analytics('7d')->timeseries(), static fn(array $slot): bool => $slot['visitors'] > 0));
+
+        $this->assertCount(1, $slots);
+        $this->assertSame(3, $slots[0]['visitors']);
+        $this->assertSame(1, $slots[0]['returning_visitors'], 'Only v1 had come before.');
+    }
+
+    public function testDeletingAnOrderRemovesItsReloadedCopiesButNotTheVisit(): void
+    {
+        $this->record('s1', 'v1', 'pageview', ['path' => '/'], 3600);
+        $this->record('s1', 'v1', 'purchase', ['_ml_revenue' => 40, 'order_id' => 1042], 3500);
+        $this->record('s1', 'v1', 'purchase', ['_ml_revenue' => 40, 'order_id' => '1042'], 3400);
+        $this->record('s2', 'v2', 'purchase', ['_ml_revenue' => 15], 1800);
+
+        $latest = $this->analytics('7d')->revenue()['latest'];
+        $this->assertCount(2, $latest);
+        $db = Connections::forSite('test_site');
+
+        $this->assertSame(2, Orders::delete($db, $latest[1]['id']), 'Both copies of order 1042.');
+        $this->assertSame(0, Orders::delete($db, $latest[1]['id']));
+        $this->assertSame(15.0, $this->analytics('7d')->revenue()['summary']['revenue']);
+        $this->assertSame(1, $this->analytics('7d')->summary()['pageviews'], 'The visit stays.');
+    }
+
+    public function testRevenueOverviewIsNullWithoutOrders(): void
+    {
+        $this->record('s1', 'v1', 'pageview', ['path' => '/'], 600);
+
+        $analytics = $this->analytics('7d');
+        $this->assertNull($analytics->revenueOverview($analytics->timeseries()));
     }
 
     private function analytics(string $range): SiteAnalytics

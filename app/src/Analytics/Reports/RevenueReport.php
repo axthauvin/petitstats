@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Petitstats\Analytics\Reports;
 
 use Petitstats\Analytics\ReportQuery;
+use Petitstats\Analytics\TrafficSource;
 
 /**
  * Money brought in by the events sent with
@@ -34,15 +35,7 @@ final class RevenueReport
         $hasPrevious = !$period->isAll();
         $orders = $this->orders($hasPrevious ? gmdate('Y-m-d H:i:s', $period->previousStart()) : $period->startText());
 
-        $byCurrency = [];
-        foreach ($orders as $order) {
-            if ($order['currency'] !== '' && $order['time'] >= $period->start) {
-                $byCurrency[$order['currency']] = ($byCurrency[$order['currency']] ?? 0) + 1;
-            }
-        }
-        arsort($byCurrency);
-        $currency = (string) (array_key_first($byCurrency) ?? '');
-        $orders = array_filter($orders, static fn(array $order): bool => $order['currency'] === '' || $order['currency'] === $currency);
+        [$currency, $byCurrency, $orders] = self::inMainCurrency($orders, $period->start);
         $current = array_values(array_filter($orders, static fn(array $order): bool => $order['time'] >= $period->start));
         $previous = array_values(array_filter($orders, static fn(array $order): bool => $order['time'] < $period->start));
 
@@ -61,6 +54,7 @@ final class RevenueReport
             'breakdowns' => $this->breakdowns($current),
             'latest' => array_map(
                 static fn(array $order): array => [
+                    'id' => $order['id'],
                     'timestamp' => gmdate('Y-m-d H:i:s', $order['time']),
                     'event' => $order['event'],
                     'revenue' => $order['revenue'],
@@ -75,15 +69,130 @@ final class RevenueReport
     }
 
     /**
+     * Revenue to set beside the traffic of the overview: per slot of its chart,
+     * per traffic source (as ReferrersReport names them) and per country.
+     * Null when no order was made in the period.
+     *
+     * @param list<array{timestamp: int|float}> $slots the slots of TimeseriesReport::get(), oldest first
+     * @return ?array{currency: ?string, revenue: float, orders: int, buyers: int, slots: list<array{revenue: float, orders: int, buyers: int}>, sources: list<array{id: string, revenue: float, orders: int, sessions: int}>, countries: list<array{name: string, revenue: float, orders: int, buyers: int}>}
+     */
+    public function overview(array $slots): ?array
+    {
+        [$currency, , $orders] = self::inMainCurrency($this->orders($this->query->period->startText()), $this->query->period->start);
+        if (!$orders) {
+            return null;
+        }
+
+        $bySlot = array_fill(0, count($slots), ['revenue' => 0.0, 'orders' => 0, 'buyers' => []]);
+        $index = count($slots) - 1;
+        foreach (array_reverse($orders) as $order) {
+            while ($index > 0 && $slots[$index]['timestamp'] > $order['time']) {
+                $index--;
+            }
+            if ($index >= 0 && $slots[$index]['timestamp'] <= $order['time']) {
+                $bySlot[$index]['revenue'] += $order['revenue'];
+                $bySlot[$index]['orders']++;
+                $bySlot[$index]['buyers'][$order['visitor']] = true;
+            }
+        }
+
+        $landings = $this->landingData($orders);
+        $sources = [];
+        $countries = [];
+        foreach ($orders as $order) {
+            // Sessions without a pageview have no source: they are left out, like from ReferrersReport.
+            if (isset($landings[$order['session_id']])) {
+                $id = TrafficSource::fromData($landings[$order['session_id']])['id'];
+                $sources[$id] ??= ['id' => $id, 'revenue' => 0.0, 'orders' => 0, 'sessions' => []];
+                $sources[$id]['revenue'] += $order['revenue'];
+                $sources[$id]['orders']++;
+                $sources[$id]['sessions'][$order['session_id']] = true;
+            }
+            $countries[$order['country']] ??= ['name' => $order['country'], 'revenue' => 0.0, 'orders' => 0, 'buyers' => []];
+            $countries[$order['country']]['revenue'] += $order['revenue'];
+            $countries[$order['country']]['orders']++;
+            $countries[$order['country']]['buyers'][$order['visitor']] = true;
+        }
+
+        $revenue = round(array_sum(array_column($orders, 'revenue')), 2);
+        return [
+            'currency' => $currency !== '' ? $currency : null,
+            'revenue' => $revenue,
+            'orders' => count($orders),
+            'buyers' => count(array_unique(array_column($orders, 'visitor'))),
+            'slots' => array_map(
+                static fn(array $slot): array => ['revenue' => round($slot['revenue'], 2), 'orders' => $slot['orders'], 'buyers' => count($slot['buyers'])],
+                $bySlot,
+            ),
+            'sources' => array_values(array_map(
+                static fn(array $row): array => ['revenue' => round($row['revenue'], 2), 'sessions' => count($row['sessions'])] + $row,
+                $sources,
+            )),
+            'countries' => array_values(array_map(
+                static fn(array $row): array => ['revenue' => round($row['revenue'], 2), 'buyers' => count($row['buyers'])] + $row,
+                $countries,
+            )),
+        ];
+    }
+
+    /**
+     * The orders in the currency of most orders made since $since, which
+     * also takes the orders without a currency.
+     *
+     * @param list<array{time: int, currency: string}> $orders
+     * @return array{0: string, 1: array<string, int>, 2: list<array<string, mixed>>} the currency ('' without any), orders per currency (most first), the orders kept
+     */
+    private static function inMainCurrency(array $orders, int $since): array
+    {
+        $byCurrency = [];
+        foreach ($orders as $order) {
+            if ($order['currency'] !== '' && $order['time'] >= $since) {
+                $byCurrency[$order['currency']] = ($byCurrency[$order['currency']] ?? 0) + 1;
+            }
+        }
+        arsort($byCurrency);
+        $currency = (string) (array_key_first($byCurrency) ?? '');
+        $orders = array_values(array_filter($orders, static fn(array $order): bool => $order['currency'] === '' || $order['currency'] === $currency));
+        return [$currency, $byCurrency, $orders];
+    }
+
+    /**
+     * The data of the first pageview of each session with an order, which
+     * says where the session came from.
+     *
+     * @param list<array{session_id: string}> $orders
+     * @return array<string, array<string, mixed>>
+     */
+    private function landingData(array $orders): array
+    {
+        if (!$orders) {
+            return [];
+        }
+        $landings = [];
+        $rows = $this->query->periodRows(
+            "WITH firsts AS (SELECT session_id, action, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp, id) AS n
+             FROM user_activity WHERE json_extract(action, '$.name') = 'pageview' AND session_id IN (
+                 SELECT session_id FROM user_activity WHERE timestamp >= :start_date AND timestamp <= :end_date AND json_extract(action, '$.data._ml_revenue') IS NOT NULL
+             ))
+             SELECT session_id, action FROM firsts WHERE n = 1",
+        );
+        foreach ($rows as $row) {
+            $data = json_decode((string) $row['action'], true)['data'] ?? [];
+            $landings[$row['session_id']] = is_array($data) ? $data : [];
+        }
+        return $landings;
+    }
+
+    /**
      * Events with a positive amount from $start to the end of the period,
      * oldest first, each `order_id` kept once.
      *
-     * @return list<array{time: int, event: string, revenue: float, currency: string, order_id: ?string, path: string, country: string, country_code: string, session_id: string, visitor: string}>
+     * @return list<array{id: int, time: int, event: string, revenue: float, currency: string, order_id: ?string, path: string, country: string, country_code: string, session_id: string, visitor: string}>
      */
     private function orders(string $start): array
     {
         $rows = $this->query->rows(
-            "SELECT session_id, visitor_id, timestamp, action FROM user_activity
+            "SELECT id, session_id, visitor_id, timestamp, action FROM user_activity
              WHERE timestamp >= :start AND timestamp <= :end
                AND json_extract(action, '$.data._ml_revenue') IS NOT NULL
                AND " . ReportQuery::NOT_INTERNAL . $this->query->condition() . '
@@ -108,6 +217,7 @@ final class RevenueReport
             }
             $currency = strtoupper(trim((string) (is_scalar($data['currency'] ?? null) ? $data['currency'] : '')));
             $orders[] = [
+                'id' => (int) $row['id'],
                 'time' => (int) strtotime($row['timestamp'] . ' UTC'),
                 'event' => (string) ($action['name'] ?? ''),
                 'revenue' => round((float) $revenue, 2),
@@ -181,20 +291,7 @@ final class RevenueReport
      */
     private function breakdowns(array $orders): array
     {
-        $attribution = [];
-        if ($orders) {
-            $rows = $this->query->periodRows(
-                "WITH firsts AS (SELECT session_id, action, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp, id) AS n
-                 FROM user_activity WHERE json_extract(action, '$.name') = 'pageview' AND session_id IN (
-                     SELECT session_id FROM user_activity WHERE timestamp >= :start_date AND timestamp <= :end_date AND json_extract(action, '$.data._ml_revenue') IS NOT NULL
-                 ))
-                 SELECT session_id, action FROM firsts WHERE n = 1",
-            );
-            foreach ($rows as $row) {
-                $data = json_decode((string) $row['action'], true)['data'] ?? [];
-                $attribution[$row['session_id']] = AcquisitionReport::attribution(is_array($data) ? $data : []);
-            }
-        }
+        $attribution = array_map([AcquisitionReport::class, 'attribution'], $this->landingData($orders));
 
         $reports = array_fill_keys(['events', 'countries', ...self::ATTRIBUTED], []);
         $add = static function (string $report, string $name, float $revenue) use (&$reports): void {

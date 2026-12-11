@@ -69,6 +69,17 @@ test('does not relabel daily overview buckets', () => {
   assert.equal(overview.localizeHourlyChartLabels(data), data);
 });
 
+test('names the days of this year without their year in the tooltip', () => {
+  const overview = loadOverview();
+  const thisYear = Date.UTC(new Date().getUTCFullYear(), 0, 5) / 1000;
+  const [day, older] = overview.withShortDays([
+    { timestamp: thisYear, interval_hours: 24, full_label: 'with year' },
+    { timestamp: 1609804800, interval_hours: 24, full_label: 'Tuesday, January 5, 2021' },
+  ]);
+  assert.equal(day.full_label, new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(thisYear * 1000)));
+  assert.equal(older.full_label, 'Tuesday, January 5, 2021');
+});
+
 function loadEvents() {
   const elements = new Map();
   const getEl = (id) => {

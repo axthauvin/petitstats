@@ -101,7 +101,13 @@ final class TimeseriesReport
                 'sessions' => (int) $r['sessions'],
                 'visitors' => (int) $r['visitors'],
                 'events' => (int) $r['events'],
+                'returning_visitors' => 0,
             ];
+        }
+        foreach ($this->returningVisitors($slotFormat) as $slot => $returning) {
+            if (isset($slotMap[$slot])) {
+                $slotMap[$slot]['returning_visitors'] = $returning;
+            }
         }
 
         // Build timeline sequence
@@ -114,6 +120,7 @@ final class TimeseriesReport
             $sessions = 0;
             $visitors = 0;
             $events = 0;
+            $returning = 0;
 
             if ($intervalHours === 1) {
                 $subKey = gmdate('Y-m-d H:00:00', (int) $currStep);
@@ -122,6 +129,7 @@ final class TimeseriesReport
                     $sessions = $slotMap[$subKey]['sessions'];
                     $visitors = $slotMap[$subKey]['visitors'];
                     $events = $slotMap[$subKey]['events'];
+                    $returning = $slotMap[$subKey]['returning_visitors'];
                 }
             } elseif ($intervalHours === 24) {
                 $dayKey = gmdate('Y-m-d', (int) $currStep);
@@ -130,6 +138,7 @@ final class TimeseriesReport
                     $sessions = $slotMap[$dayKey]['sessions'];
                     $visitors = $slotMap[$dayKey]['visitors'];
                     $events = $slotMap[$dayKey]['events'];
+                    $returning = $slotMap[$dayKey]['returning_visitors'];
                 }
             } else {
                 // Multi-day interval (e.g. weekly)
@@ -141,6 +150,7 @@ final class TimeseriesReport
                         $sessions += $slotMap[$dayKey]['sessions'];
                         $visitors += $slotMap[$dayKey]['visitors'];
                         $events += $slotMap[$dayKey]['events'];
+                        $returning += $slotMap[$dayKey]['returning_visitors'];
                     }
                 }
             }
@@ -153,11 +163,47 @@ final class TimeseriesReport
                 'sessions' => $sessions,
                 'visitors' => $visitors,
                 'events' => $events,
+                'returning_visitors' => $returning,
             ];
 
             $currStep += $stepSeconds;
         }
         return self::withForecast($timeseries, $now, $stepSeconds, static fn(int $timestamp): array => self::labels($timestamp, $intervalHours, $range, $spanDays));
+    }
+
+    /**
+     * Visitors of each slot who had come before, in an earlier visit: the
+     * visit they made in the slot is not their first. Visitors are recognised
+     * for a month at most (see SummaryReport), so earlier visits are looked
+     * for in the month before the period.
+     *
+     * @return array<string, int> returning visitors by slot key
+     */
+    private function returningVisitors(string $slotFormat): array
+    {
+        $historyStart = gmdate('Y-m-d H:i:s', $this->query->period->start - 31 * 86400);
+        $returning = [];
+        foreach ($this->query->periodRows("
+            WITH visits AS (
+                SELECT visitor_id, session_id, MIN(timestamp) AS started
+                FROM user_activity
+                WHERE visitor_id IS NOT NULL AND timestamp >= :history_start AND timestamp <= :end_date {$this->query->condition()}
+                GROUP BY visitor_id, session_id
+            ),
+            later_visits AS (
+                SELECT v.session_id FROM visits v
+                JOIN (SELECT visitor_id, MIN(started) AS first_seen FROM visits GROUP BY visitor_id) f ON f.visitor_id = v.visitor_id
+                WHERE v.started > f.first_seen
+            )
+            SELECT strftime('{$slotFormat}', timestamp) AS slot, COUNT(DISTINCT visitor_id) AS returning_visitors
+            FROM user_activity
+            WHERE timestamp >= :start_date AND timestamp <= :end_date
+              AND session_id IN (SELECT session_id FROM later_visits) {$this->query->condition()}
+            GROUP BY slot
+        ", [':history_start' => $historyStart]) as $row) {
+            $returning[(string) $row['slot']] = (int) $row['returning_visitors'];
+        }
+        return $returning;
     }
 
     /** @return array{label: string, date_label: string, full_label: string} */

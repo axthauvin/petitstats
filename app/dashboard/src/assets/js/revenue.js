@@ -14,6 +14,13 @@ const RevenuePage = {
         },
       },
     });
+    const toggle = document.getElementById("revenueSetupToggle");
+    toggle?.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Hide the setup" : "Set up revenue tracking";
+      document.getElementById("revenueSetupGuide").hidden = !open;
+    });
   },
 
   esc(v) { const n = document.createElement("span"); n.textContent = v ?? ""; return n.innerHTML; },
@@ -28,6 +35,7 @@ const RevenuePage = {
   },
 
   async load(range, siteId, customDates) {
+    this.lastLoad = [range, siteId, customDates];
     const requestId = ++this.requestId;
     const reports = document.getElementById("revenueReports");
     try {
@@ -94,10 +102,35 @@ const RevenuePage = {
       ? orders.map((order) => {
         const date = new Date(`${order.timestamp.replace(" ", "T")}Z`);
         const when = `${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${TimeFormat.time(date)}`;
-        return `<tr data-session="${this.esc(order.session_id)}" title="Open this visit"><td>${this.esc(when)}</td><td>${this.esc(order.event)}</td><td>${order.order_id ? this.esc(order.order_id) : '<span class="revenue-muted">—</span>'}</td><td>${this.esc(order.path)}</td><td class="num"><strong>${this.money(order.revenue)}</strong></td></tr>`;
+        const remove = window.PETITSTATS_ADMIN
+          ? `<button type="button" class="revenue-delete-btn" data-delete-order="${order.id}" title="Delete this order" aria-label="Delete this order"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>`
+          : "";
+        return `<tr data-session="${this.esc(order.session_id)}" title="Open this visit"><td>${this.esc(when)}</td><td>${this.esc(order.event)}</td><td>${order.order_id ? this.esc(order.order_id) : '<span class="revenue-muted">—</span>'}</td><td>${this.esc(order.path)}</td><td class="num"><strong>${this.money(order.revenue)}</strong></td><td>${remove}</td></tr>`;
       }).join("")
-      : '<tr><td colspan="5" class="empty-state">No orders in this period</td></tr>';
-    body.querySelectorAll("tr[data-session]").forEach((row) => row.addEventListener("click", () => this.openSession(row.dataset.session)));
+      : '<tr><td colspan="6" class="empty-state">No orders in this period</td></tr>';
+    body.querySelectorAll("tr[data-session]").forEach((row) => row.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-order]");
+      if (button) {
+        const order = orders.find((item) => String(item.id) === button.dataset.deleteOrder);
+        if (order) this.deleteOrder(order, button);
+        return;
+      }
+      this.openSession(row.dataset.session);
+    }));
+  },
+
+  /** Takes an order back (a test purchase, a refund), with its copies sent under the same order_id. */
+  async deleteOrder(order, button) {
+    const name = order.order_id ? `order ${order.order_id}` : "this order";
+    if (!window.confirm(`Delete ${name} (${this.money(order.revenue)})? It no longer counts in the revenue; the visit it was made in stays. This cannot be undone.`)) return;
+    button.disabled = true;
+    try {
+      await Api.deleteOrder(order.id);
+      await this.load(...(this.lastLoad || []));
+    } catch (e) {
+      button.disabled = false;
+      window.alert(`The order could not be deleted: ${e.message}`);
+    }
   },
 
   /** Opens the visit an order was made in, on the Sessions page. */

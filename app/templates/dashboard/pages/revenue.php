@@ -4,12 +4,49 @@
   </div>
 
   <!-- Shown until the website sends an event with petitstats.revenue() -->
-  <div class="revenue-setup" id="revenueSetup" hidden>
-    <h2>No revenue in this period</h2>
-    <p>Call <code>petitstats.revenue</code> when someone pays. Give it an <code>order_id</code> so that reloading the confirmation page does not count the order twice.</p>
-    <pre><code>petitstats.revenue("purchase", 49.90, { currency: "EUR", order_id: "1042" });</code></pre>
-    <a href="<?= \Petitstats\Http\Docs::url('tracking', 'measure-revenue') ?>" target="_blank" rel="noopener">How to measure revenue ↗</a>
-  </div>
+  <section class="revenue-empty" id="revenueSetup" hidden>
+    <ol class="revenue-flow" aria-label="How revenue is measured">
+      <li class="revenue-flow-step">
+        <div class="revenue-flow-art revenue-flow-art--sources" aria-hidden="true">
+          <span class="revenue-chip"><i style="background:#4285f4"></i>Google</span>
+          <span class="revenue-chip"><i style="background:#f59e0b"></i>Newsletter</span>
+          <span class="revenue-chip"><i style="background:#0f172a"></i>X</span>
+        </div>
+        <strong>A visitor arrives</strong>
+        <span>from a search, a newsletter or a post</span>
+      </li>
+      <li class="revenue-flow-step">
+        <div class="revenue-flow-art revenue-flow-art--order" aria-hidden="true">
+          <div class="revenue-receipt">
+            <span class="revenue-receipt-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="revenue-receipt-text"><small>Order #1042</small><b>€49.90</b></span>
+          </div>
+        </div>
+        <strong>They pay</strong>
+        <span>your page sends the order to Petitstats</span>
+      </li>
+      <li class="revenue-flow-step">
+        <div class="revenue-flow-art revenue-flow-art--chart" aria-hidden="true">
+          <span style="height:38%"></span><span style="height:62%"></span><span style="height:30%"></span><span style="height:84%"></span><span style="height:55%"></span>
+        </div>
+        <strong>You see what earns</strong>
+        <span>by channel, campaign, page and country</span>
+      </li>
+    </ol>
+
+    <div class="revenue-empty-text">
+      <h2>No revenue in this period</h2>
+      <p>Send your orders to Petitstats, and this page shows how much your website earns and where the money comes from.</p>
+    </div>
+    <div class="revenue-empty-actions">
+      <button type="button" class="btn-primary" id="revenueSetupToggle" aria-expanded="false" aria-controls="revenueSetupGuide">Set up revenue tracking</button>
+      <a class="revenue-empty-link" href="<?= \Petitstats\Http\Docs::url('tracking', 'measure-revenue') ?>" target="_blank" rel="noopener">How it works ↗</a>
+    </div>
+    <div class="revenue-setup-guide" id="revenueSetupGuide" hidden>
+      <p>Call <code>petitstats.revenue</code> when someone pays. Give it an <code>order_id</code> so that reloading the confirmation page does not count the order twice.</p>
+      <pre><code>petitstats.revenue("purchase", 49.90, { currency: "EUR", order_id: "1042" });</code></pre>
+    </div>
+  </section>
 
   <div id="revenueContent">
     <div class="event-insights-strip revenue-kpis" id="revenueKpis" aria-live="polite"></div>
@@ -28,8 +65,8 @@
       <div class="events-card-header"><span class="events-card-title">Latest orders</span></div>
       <div class="table-responsive">
         <table class="data-table">
-          <thead><tr><th>Time</th><th>Event</th><th>Order</th><th>Page</th><th class="num">Amount</th></tr></thead>
-          <tbody id="revenueLatestBody"><tr><td colspan="5" class="empty-state">Loading orders…</td></tr></tbody>
+          <thead><tr><th>Time</th><th>Event</th><th>Order</th><th>Page</th><th class="num">Amount</th><th class="revenue-actions-col" aria-label="Actions"></th></tr></thead>
+          <tbody id="revenueLatestBody"><tr><td colspan="6" class="empty-state">Loading orders…</td></tr></tbody>
         </table>
       </div>
     </div>
