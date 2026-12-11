@@ -3717,6 +3717,7 @@ pre, .json-box, .code-box {
     color: #047857;
     font-size: 13px;
 }
+.session-spent[hidden] { display: none; }
 .session-spent strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .session-spent small { margin-left: auto; color: #059669; font-size: 12px; }
 
