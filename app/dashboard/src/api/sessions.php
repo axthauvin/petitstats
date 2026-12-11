@@ -215,9 +215,16 @@ try {
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $offset = ($page - 1) * $limit;
 
-    if ($day !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
+    // An hour of the day (UTC), to see the visitors active during it: only with a day.
+    $hourParam = $_GET['hour'] ?? '';
+    $hour = null;
+    $isDay = $day !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $day);
+    if ($isDay) {
         $startDateStr = $day . ' 00:00:00';
         $endDateStr = $day . ' 23:59:59';
+        if (is_string($hourParam) && preg_match('/^\d{1,2}$/', $hourParam) && (int) $hourParam <= 23) {
+            $hour = (int) $hourParam;
+        }
     } else {
         $period = Period::fromRequest($_GET);
         $startDateStr = $period->startText();
@@ -298,6 +305,38 @@ try {
         $where[] = preg_replace('/^\s*AND\s+/', '', $filterCondition);
     }
 
+    // Visitors active in each hour of the day, matched by the same filters: the day's graph behind the hour slider.
+    $hourly = null;
+    if ($isDay) {
+        $hourly = array_fill(0, 24, 0);
+        $hStmt = $db->prepare("
+            SELECT hour, COUNT(DISTINCT visitor_key) as visitors
+            FROM (
+                SELECT CAST(strftime('%H', timestamp) AS INTEGER) as hour, COALESCE(MAX(visitor_id), session_id) as visitor_key
+                FROM user_activity
+                WHERE " . implode(' AND ', $where) . "
+                GROUP BY session_id, hour
+            ) slots
+            GROUP BY hour
+        ");
+        foreach ($params as $k => $v) {
+            $hStmt->bindValue($k, $v, SQLITE3_TEXT);
+        }
+        $hRes = $hStmt->execute();
+        while ($hr = $hRes->fetchArray(SQLITE3_ASSOC)) {
+            $hourly[(int) $hr['hour']] = (int) $hr['visitors'];
+        }
+    }
+
+    // The filters above match the visits of the whole day; the list keeps the visitors active during the hour.
+    $listEndStr = $endDateStr;
+    if ($hour !== null) {
+        $listEndStr = sprintf('%s %02d:59:59', $day, $hour);
+        $where[] = 'timestamp >= :slot_start AND timestamp <= :slot_end';
+        $params[':slot_start'] = sprintf('%s %02d:00:00', $day, $hour);
+        $params[':slot_end'] = $listEndStr;
+    }
+
     $whereClause = implode(' AND ', $where);
 
     // One row per visitor, their visits merged, and the latest activity first.
@@ -353,7 +392,7 @@ try {
         // The card opens on the visitor's latest visit, whose device and location it shows.
         $latestStmt = $db->prepare("SELECT session_id FROM user_activity WHERE (visitor_id = :visitor OR session_id = :visitor) AND timestamp <= :end_date ORDER BY timestamp DESC, id DESC LIMIT 1");
         $latestStmt->bindValue(':visitor', $visitorId, SQLITE3_TEXT);
-        $latestStmt->bindValue(':end_date', $endDateStr, SQLITE3_TEXT);
+        $latestStmt->bindValue(':end_date', $listEndStr, SQLITE3_TEXT);
         $sId = (string) ($latestStmt->execute()->fetchArray(SQLITE3_NUM)[0] ?? $visitorId);
         // All the visits of the visitor, as their journey shows them, including those outside the period.
         $totalStmt = $db->prepare("SELECT COUNT(DISTINCT session_id) FROM user_activity WHERE visitor_id = :visitor OR session_id = :visitor");
@@ -492,6 +531,8 @@ try {
         'limit' => $limit,
         'total_pages' => max(1, (int) ceil($totalVisitors / $limit)),
         'available_events' => $availableEvents,
+        'hour' => $hour,
+        'hourly' => $hourly,
     ], JSON_UNESCAPED_SLASHES);
 
 } catch (Throwable $e) {

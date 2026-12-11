@@ -10,8 +10,12 @@ const SessionsPage = {
     limit: 25,
     search: "",
     date: "",
+    // An hour (UTC) of the filtered day, or null for the whole day
+    hour: null,
     eventName: "all",
   },
+  // Visitors per hour of the filtered day, drawn behind the hour slider
+  hourly: null,
   rawSessions: [],
   searchDebounce: null,
   activeSession: null,
@@ -27,6 +31,7 @@ const SessionsPage = {
   init() {
     this.datePicker = new PetitstatsCalendarPicker(document.getElementById("sessionDateFilter"));
     this.bindEvents();
+    this.bindHourTimeline();
     Filters.onChange(() => {
       if (window.App?.currentPage !== "sessions") return;
       this.filters.page = 1;
@@ -66,6 +71,7 @@ const SessionsPage = {
     if (dateFilter) {
       dateFilter.addEventListener("change", (e) => {
         this.filters.date = e.target.dataset.isoValue || e.target.value;
+        this.filters.hour = null;
         if (clearDateBtn) {
           clearDateBtn.style.display = this.filters.date ? "inline-flex" : "none";
         }
@@ -78,6 +84,7 @@ const SessionsPage = {
       clearDateBtn.addEventListener("click", () => {
         this.datePicker?.clear();
         this.filters.date = "";
+        this.filters.hour = null;
         clearDateBtn.style.display = "none";
         this.filters.page = 1;
         this.load();
@@ -256,8 +263,254 @@ const SessionsPage = {
       clearBtn.style.display = "inline-flex";
     }
     this.filters.date = dayKey;
+    this.filters.hour = null;
     this.filters.page = 1;
     this.load();
+  },
+
+  /**
+   * Filters on the slot of a chart point, before opening the page: its day,
+   * and its hour on an hourly chart.
+   */
+  showSlot(item, { eventName = "all" } = {}) {
+    const timestamp = Number(item?.timestamp);
+    if (!Number.isFinite(timestamp)) return false;
+    const start = new Date(timestamp * 1000);
+    const day = start.toISOString().slice(0, 10);
+    this.filters.date = day;
+    this.filters.hour = Number(item?.interval_hours) <= 1 ? start.getUTCHours() : null;
+    this.filters.eventName = eventName;
+    this.filters.page = 1;
+    this.hourly = null;
+    this.datePicker?.setValue(day);
+    const eventSelect = document.getElementById("sessionEventFilter");
+    if (eventSelect) eventSelect.value = eventName;
+    const clearButton = document.getElementById("clearDateFilterBtn");
+    if (clearButton) clearButton.style.display = "inline-flex";
+    return true;
+  },
+
+  // ── Hour slider ──────────────────────────────────────────────────────────
+
+  bindHourTimeline() {
+    const timeline = document.getElementById("sessionsHourTimeline");
+    const track = document.getElementById("hourTimelineTrack");
+    if (!timeline || !track) return;
+
+    timeline.addEventListener("click", (e) => {
+      const step = e.target.closest("[data-hour-step]");
+      if (step) this.stepHour(Number(step.dataset.hourStep));
+      if (e.target.closest("#hourTimelineAll")) this.setHour(null);
+    });
+
+    // Dragging moves the window over the day's graph, and the list follows it hour by hour.
+    const hourAt = (e) => {
+      const rect = track.getBoundingClientRect();
+      return Math.max(0, Math.min(23, Math.floor(((e.clientX - rect.left) / rect.width) * 24)));
+    };
+    track.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      track.focus({ preventScroll: true });
+      track.setPointerCapture(e.pointerId);
+      this.draggingHour = true;
+      this.setHour(hourAt(e), { delay: 0 });
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (this.draggingHour) this.setHour(hourAt(e), { delay: 120 });
+    });
+    const drop = () => {
+      this.draggingHour = false;
+    };
+    track.addEventListener("pointerup", drop);
+    track.addEventListener("pointercancel", drop);
+
+    track.addEventListener("keydown", (e) => {
+      const keys = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+      if (keys[e.key]) this.stepHour(keys[e.key]);
+      else if (e.key === "Home") this.setHour(0);
+      else if (e.key === "End") this.setHour(23);
+      else if (e.key === "Escape" && this.filters.hour !== null) this.setHour(null);
+      else return;
+      e.preventDefault();
+    });
+  },
+
+  /** Picks an hour of the filtered day (null for the whole day), and reloads the list shortly after. */
+  setHour(hour, { delay = 120 } = {}) {
+    if (!this.filters.date) return;
+    const next = Number.isInteger(hour) ? Math.max(0, Math.min(23, hour)) : null;
+    const changed = next !== this.filters.hour;
+    this.filters.hour = next;
+    this.renderHourTimeline();
+    if (changed) this.hourChanged = true;
+    this.scheduleHourLoad(delay);
+  },
+
+  scheduleHourLoad(delay) {
+    clearTimeout(this.hourLoadTimer);
+    if (!this.hourChanged) return;
+    this.hourLoadTimer = setTimeout(() => {
+      this.hourChanged = false;
+      this.filters.page = 1;
+      this.load(undefined, undefined, undefined, { quiet: true });
+    }, delay);
+  },
+
+  /** One hour back or forward, across midnight into the previous or next day. */
+  stepHour(delta) {
+    if (!this.filters.date) return;
+    if (this.filters.hour === null) {
+      this.setHour(delta > 0 ? 0 : 23);
+      return;
+    }
+    const hour = this.filters.hour + delta;
+    if (hour >= 0 && hour <= 23) {
+      this.setHour(hour);
+      return;
+    }
+    const target = new Date(`${this.filters.date}T00:00:00Z`);
+    target.setUTCDate(target.getUTCDate() + (delta > 0 ? 1 : -1));
+    if (target.getTime() > Date.now()) return;
+    const day = target.toISOString().slice(0, 10);
+    clearTimeout(this.hourLoadTimer);
+    this.hourChanged = false;
+    this.filters.date = day;
+    this.filters.hour = delta > 0 ? 0 : 23;
+    this.filters.page = 1;
+    this.hourly = null;
+    this.datePicker?.setValue(day);
+    this.renderHourTimeline();
+    this.load(undefined, undefined, undefined, { quiet: true });
+  },
+
+  /**
+   * A smooth SVG path through the points that never overshoots them (monotone
+   * cubic), like the Overview chart: a curve between two counts stays between them.
+   */
+  smoothPath(points) {
+    const n = points.length;
+    const slopes = [];
+    for (let i = 0; i < n - 1; i++) {
+      slopes.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
+    }
+    const tangents = points.map((_, i) => {
+      if (i === 0) return slopes[0];
+      if (i === n - 1) return slopes[n - 2];
+      return slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2;
+    });
+    for (let i = 0; i < n - 1; i++) {
+      if (slopes[i] === 0) {
+        tangents[i] = 0;
+        tangents[i + 1] = 0;
+        continue;
+      }
+      const a = tangents[i] / slopes[i];
+      const b = tangents[i + 1] / slopes[i];
+      const h = a * a + b * b;
+      if (h > 9) {
+        const t = 3 / Math.sqrt(h);
+        tangents[i] = t * a * slopes[i];
+        tangents[i + 1] = t * b * slopes[i];
+      }
+    }
+    const f = (v) => v.toFixed(2);
+    let d = `M${f(points[0][0])},${f(points[0][1])}`;
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = points[i];
+      const [x1, y1] = points[i + 1];
+      const dx = (x1 - x0) / 3;
+      d += ` C${f(x0 + dx)},${f(y0 + tangents[i] * dx)} ${f(x1 - dx)},${f(y1 - tangents[i + 1] * dx)} ${f(x1)},${f(y1)}`;
+    }
+    return d;
+  },
+
+  /** Start of an hour of the filtered day, as a Date. */
+  hourStart(hour) {
+    return new Date(Date.parse(`${this.filters.date}T00:00:00Z`) + hour * 3600 * 1000);
+  },
+
+  /** The day's graph in transparency, with the chosen hour drawn through a window over it. */
+  renderHourTimeline() {
+    const timeline = document.getElementById("sessionsHourTimeline");
+    if (!timeline) return;
+    const day = this.filters.date;
+    if (!day) {
+      timeline.hidden = true;
+      return;
+    }
+    timeline.hidden = false;
+    const hour = this.filters.hour;
+    const hourly = Array.isArray(this.hourly) && this.hourly.length === 24 ? this.hourly : null;
+    timeline.classList.toggle("is-whole-day", hour === null);
+    timeline.classList.toggle("is-loading", !hourly);
+
+    // Graph: the Visitors curve of the Overview, one point in the middle of each hour.
+    const graph = document.getElementById("hourTimelineGraph");
+    if (graph) {
+      const values = hourly || new Array(24).fill(0);
+      const max = Math.max(1, ...values);
+      const points = [[0, values[0]], ...values.map((v, h) => [h * 10 + 5, v]), [240, values[23]]]
+        .map(([x, v]) => [x, 56 - 3 - (v / max) * 47]);
+      const line = this.smoothPath(points);
+      const area = `${line} L240,56 L0,56 Z`;
+      const clip = hour === null ? "" : `<clipPath id="hourTimelineClip"><rect x="${hour * 10}" y="0" width="10" height="56"></rect></clipPath>`;
+      const curve = (extra = "") => `
+        <path class="hour-timeline-area${extra}" d="${area}" fill="url(#hourTimelineGradient)"></path>
+        <path class="hour-timeline-line${extra}" d="${line}" vector-effect="non-scaling-stroke"></path>`;
+      graph.innerHTML = `
+        <defs>
+          <linearGradient id="hourTimelineGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="rgb(196, 181, 253)" stop-opacity="0.42"></stop>
+            <stop offset="0.7" stop-color="rgb(221, 214, 254)" stop-opacity="0.05"></stop>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+          </linearGradient>
+          ${clip}
+        </defs>
+        ${curve()}
+        ${hour === null ? "" : `<g clip-path="url(#hourTimelineClip)">${curve(" is-selected")}</g>`}`;
+    }
+
+    const win = document.getElementById("hourTimelineWindow");
+    if (win) {
+      win.hidden = hour === null;
+      if (hour !== null) win.style.left = `${(hour / 24) * 100}%`;
+    }
+
+    // Axis: local hours that fall on a multiple of 6, where the browser's time zone allows.
+    const axis = document.getElementById("hourTimelineAxis");
+    if (axis) {
+      let ticks = [];
+      for (let h = 0; h <= 24; h++) {
+        const local = this.hourStart(h);
+        if (local.getMinutes() === 0 && local.getHours() % 6 === 0) ticks.push(h);
+      }
+      if (ticks.length < 3) ticks = [0, 6, 12, 18, 24];
+      axis.innerHTML = ticks
+        .map((h) => `<span style="left:${(h / 24) * 100}%;transform:translateX(${h === 0 ? 0 : h === 24 ? -100 : -50}%)">${this.escapeHtml(TimeFormat.hour(this.hourStart(h)))}</span>`)
+        .join("");
+    }
+
+    const label = document.getElementById("hourTimelineLabel");
+    const track = document.getElementById("hourTimelineTrack");
+    const count = (n) => `${n.toLocaleString()} visitor${n === 1 ? "" : "s"}`;
+    if (hour === null) {
+      const total = hourly ? `<span class="hour-timeline-count">Drag over the graph to pick an hour</span>` : "";
+      if (label) label.innerHTML = `<strong>Whole day</strong>${total}`;
+      track?.setAttribute("aria-valuetext", "Whole day");
+      track?.removeAttribute("aria-valuenow");
+    } else {
+      const range = `${TimeFormat.hour(this.hourStart(hour))} – ${TimeFormat.hour(this.hourStart(hour + 1))}`;
+      const visitors = hourly ? `<span class="hour-timeline-count">${count(hourly[hour])}</span>` : "";
+      if (label) label.innerHTML = `<strong>${this.escapeHtml(range)}</strong>${visitors}`;
+      track?.setAttribute("aria-valuenow", String(hour));
+      track?.setAttribute("aria-valuetext", range);
+    }
+
+    const allButton = document.getElementById("hourTimelineAll");
+    if (allButton) allButton.disabled = hour === null;
+    const next = timeline.querySelector('[data-hour-step="1"]');
+    if (next) next.disabled = hour !== null && this.hourStart(hour + 1).getTime() > Date.now();
   },
 
   filterByEvent(eventName) {
@@ -270,7 +523,8 @@ const SessionsPage = {
     this.load();
   },
 
-  async load(range, siteId, customDates) {
+  /** Loads the list; `quiet` keeps the page usable meanwhile, for the hour slider. */
+  async load(range, siteId, customDates, { quiet = false } = {}) {
     if (range) this.filters.range = range;
     if (customDates !== undefined) this.filters.customDates = customDates;
     const activeSite =
@@ -279,13 +533,20 @@ const SessionsPage = {
     Filters.useSite(activeSite);
     Filters.renderBar(document.getElementById("sessionsFilterBar"));
 
+    // Only the latest request is shown, as the slider sends one per hour it crosses.
+    const token = (this.loadToken = (this.loadToken || 0) + 1);
+    const list = document.getElementById("sessionsListContainer");
     try {
-      if (window.App && typeof window.App.setLoading === "function") {
+      if (quiet) list?.classList.add("is-updating");
+      else if (window.App && typeof window.App.setLoading === "function") {
         window.App.setLoading(true, "Loading user sessions...");
       }
 
       const data = await Api.getSessions(this.filters);
+      if (token !== this.loadToken) return;
       this.rawSessions = data.sessions || [];
+      this.hourly = Array.isArray(data.hourly) ? data.hourly : null;
+      this.renderHourTimeline();
       if (data.available_events) {
         this.renderEventOptions(data.available_events);
       }
@@ -293,10 +554,12 @@ const SessionsPage = {
       this.renderPagination(data);
       this.restoreSelectedSession(activeSite);
     } catch (err) {
+      if (token !== this.loadToken) return;
       window.App?.displayNoDataMessage(siteId);
       console.error("Error loading sessions:", err);
     } finally {
-      if (window.App && typeof window.App.setLoading === "function") {
+      if (token === this.loadToken) list?.classList.remove("is-updating");
+      if (!quiet && window.App && typeof window.App.setLoading === "function") {
         window.App.setLoading(false);
       }
     }

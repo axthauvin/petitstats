@@ -58,6 +58,28 @@
             </div>
         </div>
 
+        <!-- Hour slider over the day's graph, shown with a day filter -->
+        <div class="hour-timeline" id="sessionsHourTimeline" hidden>
+            <div class="hour-timeline-head">
+                <div class="hour-timeline-nav">
+                    <button type="button" class="hour-timeline-step" data-hour-step="-1" aria-label="Previous hour">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <div class="hour-timeline-label" id="hourTimelineLabel" aria-live="polite"></div>
+                    <button type="button" class="hour-timeline-step" data-hour-step="1" aria-label="Next hour">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+                <button type="button" class="hour-timeline-all" id="hourTimelineAll">Whole day</button>
+            </div>
+            <div class="hour-timeline-track" id="hourTimelineTrack" role="slider" tabindex="0"
+                 aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23">
+                <svg class="hour-timeline-graph" id="hourTimelineGraph" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="hour-timeline-window" id="hourTimelineWindow" hidden></div>
+            </div>
+            <div class="hour-timeline-axis" id="hourTimelineAxis" aria-hidden="true"></div>
+        </div>
+
         <!-- Sessions Cards List -->
         <div class="sessions-cards-container" id="sessionsListContainer">
             <div class="data-table-card" style="padding: 32px; text-align: center; color: var(--text-muted);">

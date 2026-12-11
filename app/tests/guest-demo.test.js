@@ -84,6 +84,29 @@ for (const endpoint of readEndpoints) {
   });
 }
 
+test('sessions of a day count visitors per hour and list those of one hour', { skip: !hasPhp }, async () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const wholeDay = await (await api(`sessions.php?site_id=demo_site&date=${day}`)).json();
+  assert.equal(wholeDay.hour, null);
+  assert.equal(wholeDay.hourly.length, 24);
+  assert.equal(wholeDay.hourly.reduce((sum, n) => sum + n, 0), 1);
+  const hour = wholeDay.hourly.indexOf(1);
+
+  const active = await (await api(`sessions.php?site_id=demo_site&date=${day}&hour=${hour}`)).json();
+  assert.equal(active.hour, hour);
+  assert.equal(active.total, 1);
+  assert.deepEqual(active.hourly, wholeDay.hourly);
+
+  const quiet = await (await api(`sessions.php?site_id=demo_site&date=${day}&hour=${(hour + 1) % 24}`)).json();
+  assert.equal(quiet.total, 0);
+  assert.deepEqual(quiet.sessions, []);
+
+  const withoutDay = await (await api('sessions.php?site_id=demo_site&range=7d&hour=3')).json();
+  assert.equal(withoutDay.hour, null);
+  assert.equal(withoutDay.hourly, null);
+  assert.equal(withoutDay.total, 1);
+});
+
 test('funnel steps never offer internal events', { skip: !hasPhp }, async () => {
   const body = await (await api('funnels.php?site_id=demo_site')).json();
   assert.deepEqual(body.events, ['signup']);

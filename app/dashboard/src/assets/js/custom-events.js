@@ -104,24 +104,8 @@ const EventsPage = {
 
   /** Open the sessions recorded on the day (or hour) represented by a chart point. */
   openSessionsForPoint(item, seriesKey = "") {
-    const timestamp = Number(item?.timestamp);
-    if (!Number.isFinite(timestamp)) return;
-    const day = new Date(timestamp * 1000).toISOString().slice(0, 10);
-    const sessions = window.SessionsPage;
-    if (sessions?.filters) {
-      sessions.filters.date = day;
-      sessions.filters.eventName = seriesKey
-        ? this.trendChart?.seriesConfig?.[seriesKey]?.label || "all"
-        : "all";
-      sessions.filters.page = 1;
-    }
-    const dateInput = document.getElementById("sessionDateFilter");
-    if (dateInput) window.SessionsPage?.datePicker?.setValue(day);
-    const eventSelect = document.getElementById("sessionEventFilter");
-    if (eventSelect && sessions?.filters?.eventName) eventSelect.value = sessions.filters.eventName;
-    const clearButton = document.getElementById("clearDateFilterBtn");
-    if (clearButton) clearButton.style.display = "inline-flex";
-    window.Filters?.openSessions();
+    const eventName = seriesKey ? this.trendChart?.seriesConfig?.[seriesKey]?.label || "all" : "all";
+    if (window.SessionsPage?.showSlot(item, { eventName })) window.Filters?.openSessions();
   },
 
   // ── Selection ────────────────────────────────────────────────────────────
