@@ -2,20 +2,15 @@
 <div class="page-view" id="page-sessions">
     <!-- View 1: Sessions List View -->
     <div id="sessionsListView">
-        <div class="page-header-box">
-            <div class="page-intro">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <h1>Sessions</h1>
-                </div>
-                <p>Recorded user sessions with real device, browser, country, and chronological actions.</p>
-            </div>
+        <div class="acquisition-hero">
+            <div><h1>Sessions</h1><p>Every visitor, where they came from, what they did and what they used.</p></div>
         </div>
 
         <!-- Active filters coming from the Overview -->
         <div class="active-filters-bar" id="sessionsFilterBar" hidden></div>
 
         <!-- Filter & Search Toolbar -->
-        <div class="filter-toolbar" style="margin-bottom: 20px;">
+        <div class="filter-toolbar sessions-toolbar">
             <div class="search-input-wrapper">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
@@ -45,13 +40,14 @@
 
             <!-- Event Filter (Specific event) -->
             <div class="event-filter-wrapper">
+                <svg class="event-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                 <select class="select-filter" id="sessionEventFilter" title="Filter by event">
                     <option value="all">All events</option>
                 </select>
             </div>
 
             <!-- Total Sessions Count Badge -->
-            <div class="sessions-count-wrapper" style="margin-left: auto;">
+            <div class="sessions-count-wrapper">
                 <span id="sessionsTotalCount" class="sessions-count-badge">
                     0 sessions
                 </span>

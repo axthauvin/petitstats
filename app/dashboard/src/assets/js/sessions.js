@@ -672,10 +672,12 @@ const SessionsPage = {
     // The revenue column only shows on websites whose visitors bought something here.
     const hasRevenue = sorted.some((s) => s.revenue > 0);
     container.classList.toggle("has-revenue", hasRevenue);
-    let html = `
+    // The column titles sit right above the rows, under the first day.
+    let head = `
       <div class="session-row session-row--head" aria-hidden="true">
         <span>Visitor</span><span>Source</span><span>Activity</span>${hasRevenue ? "<span>Revenue</span>" : ""}<span>Duration</span><span>Last seen</span><span></span>
       </div>`;
+    let html = "";
     daysMap.forEach((daySessions, dayKey) => {
       if (dayKey) {
         const dayLabel = this.formatDayLabel(dayKey);
@@ -690,6 +692,8 @@ const SessionsPage = {
           </div>
         `;
       }
+      html += head;
+      head = "";
       daySessions.forEach((s) => { html += this.sessionRow(s, hasRevenue); });
     });
 
