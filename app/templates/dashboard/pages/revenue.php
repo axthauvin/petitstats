@@ -8,9 +8,9 @@
     <ol class="revenue-flow" aria-label="How revenue is measured">
       <li class="revenue-flow-step">
         <div class="revenue-flow-art revenue-flow-art--sources" aria-hidden="true">
-          <span class="revenue-chip"><i style="background:#4285f4"></i>Google</span>
-          <span class="revenue-chip"><i style="background:#f59e0b"></i>Newsletter</span>
-          <span class="revenue-chip"><i style="background:#0f172a"></i>X</span>
+          <span class="revenue-chip"><img src="https://www.google.com/s2/favicons?domain=google.com&amp;sz=32" alt="" width="12" height="12" loading="lazy">Google</span>
+          <span class="revenue-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Newsletter</span>
+          <span class="revenue-chip"><svg width="11" height="11" viewBox="0 0 24 24" fill="#0f172a"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X</span>
         </div>
         <strong>A visitor arrives</strong>
         <span>from a search, a newsletter or a post</span>

@@ -72,8 +72,10 @@ test('session previews separate page views from custom events', () => {
 
   assert.match(api, /json_extract\(action, '\$\.name'\) = 'pageview' THEN 1 ELSE 0 END\) as pageview_count/);
   assert.match(api, /NOT IN \('pageview', '_ml_engaged'\) THEN 1 ELSE 0 END\) as event_count/);
-  assert.match(sessions, /pageviewCount.*page view/);
-  assert.match(sessions, /eventCount.*event/);
+  assert.match(sessions, /const pages = Number\(s\.pageview_count\)/);
+  assert.match(sessions, /const events = Number\(s\.event_count\)/);
+  assert.match(sessions, /pages === 1 \? "page" : "pages"/);
+  assert.match(sessions, /events === 1 \? "event" : "events"/);
 });
 
 test('session details expose page views and custom events separately', () => {

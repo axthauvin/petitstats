@@ -218,11 +218,13 @@ test('dashboard.css includes responsive breakpoints for events', () => {
   assert.ok(css.includes('flex-wrap: wrap'), 'must include flex-wrap');
 });
 
-test('session country badges use a consistent desktop column', () => {
+test('session rows share their columns with the header row', () => {
   const css = fs.readFileSync(path.join(root, 'dashboard/src/assets/css/dashboard.css'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'dashboard/src/assets/js/sessions.js'), 'utf8');
 
-  assert.match(css, /\.session-card-title-row\s*\{\s*display: grid;\s*grid-template-columns: minmax\(260px, 330px\)/);
-  assert.match(css, /\.session-badge-country\s*\{[\s\S]*?justify-self: start;/);
+  assert.match(css, /\.session-row \{[\s\S]*?grid-template-columns: var\(--session-cols\);/);
+  assert.match(css, /\.sessions-cards-container\.has-revenue \{ --session-cols:/);
+  assert.match(js, /session-row session-row--head/);
 });
 
 test('session timeline endpoint labels align with their marker', () => {
