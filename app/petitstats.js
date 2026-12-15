@@ -636,12 +636,25 @@
     if (!autoTrack || optedOut()) return;
     if (document.readyState === "complete") pageview();
     else addEventListener("load", pageview, { once: true });
+    // Apps call replaceState to keep a filter, a tab or a slider in the
+    // address without changing page: when the path stays that of the page
+    // last counted, only the address remembered for it is updated, so that
+    // going back to it or pushing it again is not counted twice. pushState is
+    // a navigation the visitor asked for, and counts even for new parameters.
+    function samePage() {
+        return (
+            lastPath !== null &&
+            lastPath.split("?")[0] === location.pathname
+        );
+    }
     ["pushState", "replaceState"].forEach(function (method) {
         var original = history[method];
         if (original)
             history[method] = function () {
                 var r = original.apply(this, arguments);
-                pageview();
+                if (method === "replaceState" && samePage())
+                    lastPath = location.pathname + location.search;
+                else pageview();
                 return r;
             };
     });

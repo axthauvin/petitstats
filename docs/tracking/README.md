@@ -14,6 +14,8 @@ To start collecting visits, add your website in the dashboard with **Add New Web
 
 Paste it in the `<head>` of every page of your website. Petitstats then counts page views on its own, including on websites that change pages without reloading.
 
+A `replaceState` that keeps the same path is not a page view: the app is only updating the address, for a filter or a slider for instance, without changing page.
+
 ## Measure clicks and other actions
 
 Page views are counted automatically. To also measure actions, such as sign-ups or clicks on a button, send events.
