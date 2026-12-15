@@ -649,3 +649,112 @@ test("a French iPhone visitor who scrolls is counted with nothing suspicious", a
     assert.equal(data.page_lang, "fr");
     assert.equal("_ml_signals" in data, false, "phones are not probed");
 });
+
+// A single-page app: history calls change the address like a browser does.
+function loadSinglePageApp(options = {}) {
+    const location = {
+        href: "http://localhost:8080/magasins",
+        hostname: "localhost",
+        pathname: "/magasins",
+        search: "",
+    };
+    const go = (url) => {
+        const u = new URL(url, location.href);
+        Object.assign(location, {
+            href: u.href,
+            pathname: u.pathname,
+            search: u.search,
+        });
+    };
+    const history = {
+        pushState: (_state, _title, url) => go(url),
+        replaceState: (_state, _title, url) => go(url),
+    };
+    const loaded = loadTracker({
+        ...options,
+        window: { location, history, ...options.window },
+    });
+    const views = async () =>
+        Promise.all(
+            loaded.beacons.map(async (beacon) => await payload(beacon.body)),
+        ).then((events) =>
+            events
+                .filter((event) => event.name === "pageview")
+                .map((event) => event.data.path),
+        );
+    return { ...loaded, go, views };
+}
+
+test("a replaceState keeping the same path is not a page view", async () => {
+    const { context, views } = loadSinglePageApp();
+
+    context.history.replaceState(null, "", "/magasins?rayon=5");
+    context.history.replaceState(null, "", "/magasins?rayon=10");
+    context.history.replaceState(null, "", "/magasins");
+
+    assert.deepEqual(await views(), ["/magasins"]);
+});
+
+test("a replaceState to another path is a page view", async () => {
+    const { context, views } = loadSinglePageApp();
+
+    context.history.replaceState(null, "", "/magasins/paris");
+
+    assert.deepEqual(await views(), ["/magasins", "/magasins/paris"]);
+});
+
+test("a pushState to the same path with other parameters is a page view", async () => {
+    const { context, views } = loadSinglePageApp();
+
+    context.history.pushState(null, "", "/magasins?rayon=5");
+
+    assert.deepEqual(await views(), ["/magasins", "/magasins"]);
+});
+
+test("after a replaceState on the same path, going back or pushing that address is counted once", async () => {
+    const { context, dispatch, go, views } = loadSinglePageApp();
+
+    context.history.replaceState(null, "", "/magasins?rayon=5");
+    // Pushing the address already shown is not a new page.
+    context.history.pushState(null, "", "/magasins?rayon=5");
+    assert.deepEqual(await views(), ["/magasins"]);
+
+    context.history.pushState(null, "", "/contact");
+    // Back to the store list, as the slider left it.
+    go("/magasins?rayon=5");
+    dispatch("popstate");
+    assert.deepEqual(await views(), ["/magasins", "/contact", "/magasins"]);
+});
+
+test("popstate and hashchange still count a page whose address changed", async () => {
+    const { dispatch, go, views } = loadSinglePageApp();
+
+    go("/magasins?rayon=5");
+    dispatch("popstate");
+    dispatch("popstate");
+    go("/magasins?rayon=10");
+    dispatch("hashchange");
+
+    assert.deepEqual(await views(), ["/magasins", "/magasins", "/magasins"]);
+});
+
+test("a replaceState before the first page view is sent leaves it as it was", async () => {
+    const { beacons, context, interact, views } = loadSinglePageApp({
+        attributes: { "data-require-interaction": "true" },
+        window: {
+            location: {
+                href: "http://localhost:8080/magasins?utm_source=news",
+                hostname: "localhost",
+                pathname: "/magasins",
+                search: "?utm_source=news",
+            },
+        },
+    });
+
+    context.history.replaceState(null, "", "/magasins?utm_source=news&rayon=5");
+    interact();
+
+    assert.deepEqual(await views(), ["/magasins"]);
+    const first = await payload(beacons[0].body);
+    assert.equal(first.data.utm_source, "news");
+});
