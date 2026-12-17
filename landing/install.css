@@ -141,7 +141,7 @@
     gap: 16px;
 }
 .download-file { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.download-file strong, .download-file span { display: block; }
+.download-file div > strong, .download-file div > span { display: block; }
 .download-file strong { font: 600 14.5px "Geist Mono", ui-monospace, monospace; letter-spacing: -0.01em; }
 .download-file div > span { color: var(--faint); font-size: 13px; }
 .file-icon, .where-icon, .start-icon, .next-icon {
