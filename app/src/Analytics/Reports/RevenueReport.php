@@ -155,6 +155,126 @@ final class RevenueReport
     }
 
     /**
+     * Revenue of the period in the currency of most payments, with the previous
+     * period, and per currency, event, product and day or week. Payments without
+     * a currency count in the main one; each other currency is only totalled on
+     * its own. A product is the `product` property sent with the payment.
+     *
+     * @param 'day'|'week'|null $interval null picks days for periods up to 92 days, weeks beyond
+     * @return array{currency: ?string, current: array<string, int|float>, previous: ?array<string, int|float>, by_currency: list<array<string, mixed>>, by_event: list<array<string, mixed>>, by_product: list<array<string, mixed>>, interval: string, timeseries: list<array{date: string, revenue: float, payments: int}>}
+     */
+    public function details(?string $interval = null, int $limit = 100): array
+    {
+        $period = $this->query->period;
+        $hasPrevious = !$period->isAll();
+        $orders = $this->orders($hasPrevious ? gmdate('Y-m-d H:i:s', $period->previousStart()) : $period->startText());
+        $inPeriod = array_values(array_filter($orders, static fn(array $order): bool => $order['time'] >= $period->start));
+
+        [$currency, , $orders] = self::inMainCurrency($orders, $period->start);
+        $current = array_values(array_filter($orders, static fn(array $order): bool => $order['time'] >= $period->start));
+        $previous = array_values(array_filter($orders, static fn(array $order): bool => $order['time'] < $period->start));
+
+        $byCurrency = [];
+        foreach ($inPeriod as $order) {
+            $code = $order['currency'] !== '' ? $order['currency'] : $currency;
+            $byCurrency[$code] ??= ['currency' => $code !== '' ? $code : null, 'revenue' => 0.0, 'payments' => 0];
+            $byCurrency[$code]['revenue'] += $order['revenue'];
+            $byCurrency[$code]['payments']++;
+        }
+        $group = static function (array $orders, string $field) use ($limit): array {
+            $rows = [];
+            foreach ($orders as $order) {
+                $name = trim((string) ($order[$field] ?? '')) ?: '(not set)';
+                $rows[$name] ??= ['name' => $name, 'revenue' => 0.0, 'payments' => 0];
+                $rows[$name]['revenue'] += $order['revenue'];
+                $rows[$name]['payments']++;
+            }
+            return self::byRevenue(array_values($rows), $limit);
+        };
+
+        $summary = $this->summary->get();
+        $first = $period->isAll() ? ($current[0]['time'] ?? $period->end) : $period->start;
+        $interval ??= $period->end - $first > 92 * 86400 ? 'week' : 'day';
+        return [
+            'currency' => $currency !== '' ? $currency : null,
+            'current' => self::totals($current, $summary['visitors']),
+            'previous' => $hasPrevious ? self::totals($previous, (int) ($summary['previous']['visitors'] ?? 0)) : null,
+            'by_currency' => self::byRevenue(array_values($byCurrency), $limit),
+            'by_event' => $group($current, 'event'),
+            'by_product' => $group($current, 'product'),
+            'interval' => $interval,
+            'timeseries' => self::perInterval($current, $first, $period->end, $interval),
+        ];
+    }
+
+    /**
+     * Every payment of the period, in any currency, newest first, with the
+     * source and channel of the visit it was made in (null for a visit without
+     * a pageview), as AcquisitionReport attributes it.
+     *
+     * @return array{total: int, payments: list<array<string, mixed>>}
+     */
+    public function payments(int $limit, int $offset = 0): array
+    {
+        $orders = array_reverse($this->orders($this->query->period->startText()));
+        $page = array_slice($orders, $offset, $limit);
+        $attribution = array_map([AcquisitionReport::class, 'attribution'], $this->landingData($page));
+        return [
+            'total' => count($orders),
+            'payments' => array_map(static fn(array $order): array => [
+                'time' => gmdate('c', $order['time']),
+                'event' => $order['event'],
+                'amount' => $order['revenue'],
+                'currency' => $order['currency'] !== '' ? $order['currency'] : null,
+                'order_id' => $order['order_id'],
+                'product' => $order['product'],
+                'page' => $order['path'],
+                'source' => $attribution[$order['session_id']]['sources'] ?? null,
+                'channel' => $attribution[$order['session_id']]['channels'] ?? null,
+                'country' => $order['country'],
+                'visit_id' => $order['session_id'],
+            ], $page),
+        ];
+    }
+
+    /**
+     * Revenue and payments per UTC day or week (starting on Monday) from $start
+     * to $end, the empty ones included.
+     *
+     * @param list<array{time: int, revenue: float}> $orders
+     * @return list<array{date: string, revenue: float, payments: int}>
+     */
+    private static function perInterval(array $orders, int $start, int $end, string $interval): array
+    {
+        $bucket = static function (int $time) use ($interval): int {
+            $day = intdiv($time, 86400) * 86400;
+            return $interval === 'week' ? $day - ((int) gmdate('N', $day) - 1) * 86400 : $day;
+        };
+        $points = [];
+        for ($time = $bucket($start); $time <= $end; $time += $interval === 'week' ? 7 * 86400 : 86400) {
+            $points[$time] = ['date' => gmdate('Y-m-d', $time), 'revenue' => 0.0, 'payments' => 0];
+        }
+        foreach ($orders as $order) {
+            $time = $bucket($order['time']);
+            if (isset($points[$time])) {
+                $points[$time]['revenue'] = round($points[$time]['revenue'] + $order['revenue'], 2);
+                $points[$time]['payments']++;
+            }
+        }
+        return array_values($points);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>> the $limit rows that brought in the most, amounts rounded
+     */
+    private static function byRevenue(array $rows, int $limit): array
+    {
+        usort($rows, static fn(array $a, array $b): int => $b['revenue'] <=> $a['revenue']);
+        return array_map(static fn(array $row): array => array_merge($row, ['revenue' => round($row['revenue'], 2)]), array_slice($rows, 0, $limit));
+    }
+
+    /**
      * The orders in the currency of most orders made since $since, which
      * also takes the orders without a currency.
      *
@@ -206,7 +326,7 @@ final class RevenueReport
      * Events with a positive amount from $start to the end of the period,
      * oldest first, each `order_id` kept once.
      *
-     * @return list<array{id: int, time: int, event: string, revenue: float, currency: string, order_id: ?string, path: string, country: string, country_code: string, session_id: string, visitor: string}>
+     * @return list<array{id: int, time: int, event: string, revenue: float, currency: string, order_id: ?string, product: ?string, path: string, country: string, country_code: string, session_id: string, visitor: string}>
      */
     private function orders(string $start): array
     {
@@ -242,6 +362,7 @@ final class RevenueReport
                 'revenue' => round((float) $revenue, 2),
                 'currency' => preg_match('/^[A-Z]{3}$/', $currency) ? $currency : '',
                 'order_id' => $orderId,
+                'product' => is_scalar($data['product'] ?? null) && trim((string) $data['product']) !== '' ? trim((string) $data['product']) : null,
                 'path' => (string) ($data['path'] ?? '/'),
                 'country' => (string) ($data['country'] ?? 'Unknown'),
                 'country_code' => (string) ($data['country_code'] ?? 'UN'),
