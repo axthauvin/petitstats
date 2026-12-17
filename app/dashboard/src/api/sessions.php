@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Petitstats\Analytics\AnalyticsFilters;
 use Petitstats\Analytics\Period;
+use Petitstats\Analytics\Reports\PagesReport;
 use Petitstats\Analytics\TrafficSource;
 use Petitstats\Auth\Auth;
 use Petitstats\Database\Connections;
@@ -288,7 +289,7 @@ try {
         $like = '%' . trim((string) $_GET['suggest']) . '%';
         $pageExpr = "COALESCE(json_extract(action, '$.data.path'), '/')";
         $pStmt = $db->prepare("
-            SELECT {$pageExpr} as path, MAX(json_extract(action, '$.data.title')) as title, COUNT(DISTINCT session_id) as sessions
+            SELECT {$pageExpr} as path, COUNT(DISTINCT session_id) as sessions
             FROM user_activity
             WHERE timestamp >= :start_date AND timestamp <= :end_date
               AND json_extract(action, '$.name') = 'pageview'
@@ -316,10 +317,15 @@ try {
             $suggestions[$kind] = [];
             while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
                 $suggestions[$kind][] = $kind === 'pages'
-                    ? ['path' => (string) $row['path'], 'title' => (string) ($row['title'] ?? ''), 'sessions' => (int) $row['sessions']]
+                    ? ['path' => (string) $row['path'], 'sessions' => (int) $row['sessions']]
                     : ['name' => (string) $row['name'], 'sessions' => (int) $row['sessions']];
             }
         }
+        $titles = PagesReport::titles($db, array_column($suggestions['pages'], 'path'), $startDateStr, $endDateStr);
+        foreach ($suggestions['pages'] as &$page) {
+            $page['title'] = $titles[$page['path']] ?? '';
+        }
+        unset($page);
         echo json_encode(['success' => true] + $suggestions, JSON_UNESCAPED_SLASHES);
         exit;
     }

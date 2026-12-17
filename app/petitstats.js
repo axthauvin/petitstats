@@ -35,6 +35,7 @@
     var SESSION_KEY = "petitstats_session_v2_" + siteId;
     var LAST_KEY = SESSION_KEY + "_last";
     var lastPath = null,
+        waitingView = null,
         engaged = false,
         configurationReported = false;
 
@@ -390,6 +391,7 @@
         onVisibilityChange();
     }
     function send(name, data) {
+        if (waitingView && name !== "pageview") sendWaitingView();
         if (requireInteraction && !interacted && siteId && siteKey) {
             // Only the latest page view matters; other events are kept in order.
             if (name === "pageview") pendingPageview = { data: data };
@@ -571,11 +573,55 @@
             return false;
         }
     }
-    function pageview(data) {
-        var path = location.pathname + location.search;
+    // `path` is the address the page view is counted for, the current one by default.
+    function pageview(data, path) {
+        path = path || location.pathname + location.search;
         if (path !== lastPath) {
             if (send("pageview", data)) lastPath = path;
         }
+    }
+    // A single page app changes the address first and its title only once the
+    // new page is shown: sent right away, a page view would carry the title of
+    // the page just left. It waits for the title to change, TITLE_WAIT_MS at
+    // most, as the new page may keep the same title.
+    var TITLE_POLL_MS = 50,
+        TITLE_WAIT_MS = 1000;
+    function navigated() {
+        sendWaitingView();
+        var key = location.pathname + location.search;
+        if (key === lastPath) return;
+        waitingView = {
+            key: key,
+            path: location.pathname || "/",
+            title: document.title,
+            polls: 0,
+            timer: null,
+        };
+        checkTitle();
+    }
+    function checkTitle() {
+        var view = waitingView;
+        if (!view) return;
+        if (
+            document.title !== view.title ||
+            view.polls * TITLE_POLL_MS >= TITLE_WAIT_MS
+        )
+            return sendWaitingView();
+        view.polls++;
+        view.timer = setTimeout(checkTitle, TITLE_POLL_MS);
+    }
+    // Sends the page view waiting for its title as it is now: when the visitor
+    // moves on, leaves, or the page sends another event, which must not come
+    // before it.
+    function sendWaitingView() {
+        var view = waitingView;
+        if (!view) return;
+        waitingView = null;
+        clearTimeout(view.timer);
+        pageview(
+            { path: view.path, title: document.title.slice(0, 300) },
+            view.key,
+        );
     }
     var api = {
         track: function (name, data) {
@@ -641,25 +687,27 @@
     // last counted, only the address remembered for it is updated, so that
     // going back to it or pushing it again is not counted twice. pushState is
     // a navigation the visitor asked for, and counts even for new parameters.
+    // A page view still waiting for its title is the page last counted.
     function samePage() {
-        return (
-            lastPath !== null &&
-            lastPath.split("?")[0] === location.pathname
-        );
+        var shown = waitingView ? waitingView.key : lastPath;
+        return shown !== null && shown.split("?")[0] === location.pathname;
     }
     ["pushState", "replaceState"].forEach(function (method) {
         var original = history[method];
         if (original)
             history[method] = function () {
                 var r = original.apply(this, arguments);
-                if (method === "replaceState" && samePage())
-                    lastPath = location.pathname + location.search;
-                else pageview();
+                if (method === "replaceState" && samePage()) {
+                    var key = location.pathname + location.search;
+                    if (waitingView) waitingView.key = key;
+                    else lastPath = key;
+                } else navigated();
                 return r;
             };
     });
-    addEventListener("popstate", pageview);
-    addEventListener("hashchange", pageview);
+    addEventListener("popstate", navigated);
+    addEventListener("hashchange", navigated);
+    addEventListener("pagehide", sendWaitingView);
     setTimeout(function () {
         if (!engaged && !document.hidden) {
             engaged = true;
@@ -667,6 +715,8 @@
         }
     }, 10000);
     document.addEventListener("visibilitychange", function () {
+        // A phone often closes a tab without pagehide once it is hidden.
+        if (document.hidden) sendWaitingView();
         if (document.hidden && !engaged) {
             engaged = true;
             send("_ml_engaged");
