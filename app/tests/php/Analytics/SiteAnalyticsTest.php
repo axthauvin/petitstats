@@ -165,6 +165,32 @@ final class SiteAnalyticsTest extends TestCase
         $this->assertSame(66.7, $pages[0]['percentage']);
     }
 
+    public function testTopPagesShowTheTitleMostOftenSeenNotTheLastAlphabetically(): void
+    {
+        $path = '/promos/carrefour/foie-gras';
+        $this->record('s1', 'v1', 'pageview', ['path' => $path, 'title' => 'Promo foie gras Carrefour'], 3600);
+        $this->record('s2', 'v2', 'pageview', ['path' => $path, 'title' => 'Promo foie gras Carrefour'], 3000);
+        // Sent by an older tracker with the title of the page just left.
+        $this->record('s3', 'v3', 'pageview', ['path' => $path, 'title' => 'Tes magasins'], 2000);
+
+        $pages = $this->analytics('7d')->topPages();
+
+        $this->assertSame('Promo foie gras Carrefour', $pages[0]['title']);
+        $this->assertSame(3, $pages[0]['views']);
+    }
+
+    public function testTopPagesShowTheLatestTitleOnATie(): void
+    {
+        $this->record('s1', 'v1', 'pageview', ['path' => '/pricing', 'title' => 'Tarifs'], 3600);
+        $this->record('s2', 'v2', 'pageview', ['path' => '/pricing', 'title' => 'Pricing'], 600);
+        $this->record('s3', 'v3', 'pageview', ['path' => '/about'], 300);
+
+        $pages = array_column($this->analytics('7d')->topPages(), 'title', 'path');
+
+        $this->assertSame('Pricing', $pages['/pricing']);
+        $this->assertSame('/about', $pages['/about']);
+    }
+
     public function testReferrersCountEachVisitOnceFromItsFirstPageview(): void
     {
         $this->record('s1', 'v1', 'pageview', ['path' => '/', 'referrer' => 'google.com'], 3600);

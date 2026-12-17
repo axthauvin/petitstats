@@ -674,16 +674,86 @@ function loadSinglePageApp(options = {}) {
         ...options,
         window: { location, history, ...options.window },
     });
-    const views = async () =>
+    // Lets a page view waiting for its new title give up waiting.
+    const settle = () => {
+        for (let poll = 0; poll <= 20; poll++) loaded.tick(50);
+    };
+    const sent = async () =>
         Promise.all(
             loaded.beacons.map(async (beacon) => await payload(beacon.body)),
-        ).then((events) =>
-            events
-                .filter((event) => event.name === "pageview")
-                .map((event) => event.data.path),
         );
-    return { ...loaded, go, views };
+    const views = async () => {
+        settle();
+        return (await sent())
+            .filter((event) => event.name === "pageview")
+            .map((event) => event.data.path);
+    };
+    return { ...loaded, go, sent, settle, views };
 }
+
+test("a page view after a pushState carries the new page's title, set after the address", async () => {
+    const { beacons, context, sent, tick } = loadSinglePageApp({
+        document: { title: "Tes magasins" },
+    });
+
+    context.history.pushState(null, "", "/promos/carrefour/foie-gras");
+    assert.equal(beacons.length, 1);
+    context.document.title = "Promo foie gras Carrefour";
+    tick(50);
+
+    const [, view] = await sent();
+    assert.equal(view.data.path, "/promos/carrefour/foie-gras");
+    assert.equal(view.data.title, "Promo foie gras Carrefour");
+});
+
+test("a page keeping the title of the previous one is counted after a second", async () => {
+    const { beacons, context, sent, tick } = loadSinglePageApp({
+        document: { title: "TrouveTaPromo" },
+    });
+
+    context.history.pushState(null, "", "/magasins/paris");
+    for (let poll = 0; poll < 19; poll++) tick(50);
+    assert.equal(beacons.length, 1);
+    tick(50);
+
+    const [, view] = await sent();
+    assert.equal(view.data.path, "/magasins/paris");
+    assert.equal(view.data.title, "TrouveTaPromo");
+});
+
+test("an event sent before the new title comes after the page view", async () => {
+    const { context, sent } = loadSinglePageApp();
+
+    context.history.pushState(null, "", "/mes-produits");
+    context.petitstats.track("guide-ouvert");
+
+    const events = await sent();
+    assert.deepEqual(
+        events.map((event) => [event.name, event.data.path]),
+        [
+            ["pageview", "/magasins"],
+            ["pageview", "/mes-produits"],
+            ["guide-ouvert", "/mes-produits"],
+        ],
+    );
+});
+
+test("a page left before its title changes is counted under its own address", async () => {
+    const { context, dispatch, sent } = loadSinglePageApp();
+
+    context.history.pushState(null, "", "/promos/leclerc");
+    context.history.pushState(null, "", "/promos/leclerc/poisson");
+    // The tab is hidden before the title changes, then closed.
+    context.document.hidden = true;
+    dispatch("visibilitychange");
+
+    assert.deepEqual(
+        (await sent())
+            .filter((event) => event.name === "pageview")
+            .map((event) => event.data.path),
+        ["/magasins", "/promos/leclerc", "/promos/leclerc/poisson"],
+    );
+});
 
 test("a replaceState keeping the same path is not a page view", async () => {
     const { context, views } = loadSinglePageApp();
