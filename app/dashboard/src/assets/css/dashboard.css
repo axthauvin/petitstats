@@ -560,49 +560,86 @@ body {
     border-top: 1px solid rgba(15, 23, 42, 0.07);
 }
 
+/* The signed-in account: who it is, and a sign out button that looks like one */
 .sidebar-user-row {
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 4px 8px;
+    gap: 10px;
     min-width: 0;
+    padding: 8px 8px 8px 10px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    box-shadow: inset 0 0 0 1px var(--border-light);
 }
 
 .user-avatar {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    background: var(--bg-sunken);
+    background: #fff;
     color: var(--text-secondary);
-    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 11px;
-    flex: 0 0 24px;
+    font-size: 12px;
+    flex: 0 0 30px;
 }
 
 .user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
     min-width: 0;
     flex: 1;
 }
 
+.user-label {
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--text-muted);
+}
+
 .user-name {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--text-primary);
-    display: block;
     line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.user-role {
-    font-size: 11px;
+.btn-sign-out {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(15, 23, 42, 0.05);
     color: var(--text-secondary);
-    display: inline-block;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-sign-out span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.btn-sign-out:hover,
+.btn-sign-out:focus-visible {
+    background: #fef2f2;
+    color: #dc2626;
+    box-shadow: 0 0 0 1px #fecaca, 0 1px 2px rgba(220, 38, 38, 0.08);
 }
 
 /* ==========================================================================
@@ -715,7 +752,14 @@ html.nav-compact .sidebar-site-box .site-avatar::after {
 
 html.nav-compact .sidebar-user-row {
     justify-content: center;
-    padding-inline: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* In the icon rail the account is just its sign out button */
+html.nav-compact .user-avatar {
+    display: none;
 }
 
 /* ==========================================================================
@@ -3385,15 +3429,15 @@ pre, .json-box, .code-box {
 /* A visit opens with its date, as a band across the log. */
 .visit-head {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
     margin-bottom: 4px;
-    padding: 9px 12px;
-    border-radius: 11px;
+    padding: 8px 14px;
+    border-radius: 10px;
     background: var(--bg-subtle);
     box-shadow: inset 0 0 0 1px var(--border-light);
-    text-align: center;
 }
 
 .visit-head-date {
@@ -4647,31 +4691,34 @@ html.nav-compact .demo-mode-cta span {
     .websites-table .site-table-domain, .websites-table .site-table-time { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* A visit's journey is dense: smaller steps so a whole visit fits on screen; properties open on demand. */
+/* A visit's journey reads like a log: one line per step, the time on the left, the icon
+   on the rail, what happened, then only the extras worth seeing. Properties open on demand. */
 .visit-steps .journey-step-item { gap: 10px; }
 .visit-steps .journey-step-left { width: 24px; }
 .visit-steps .journey-step-circle { width: 24px; height: 24px; }
 .visit-steps .journey-step-circle svg { width: 12px; height: 12px; }
 .visit-steps .journey-step-line { min-height: 10px; margin: 2px 0; }
-.visit-steps .journey-step-content { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; padding-bottom: 8px; }
-.visit-steps .journey-step-top { flex: 1 1 auto; min-width: 0; min-height: 24px; align-items: center; }
-.visit-steps .journey-step-path { font-size: 13px; font-weight: 550; }
-.visit-steps .journey-step-subtitle, .visit-steps .journey-step-time { font-size: 12px; }
-.visit-steps .journey-step-meta-row { order: -1; margin: 0; font-size: 11.5px; }
-.visit-steps .journey-step-top { order: -2; }
-.visit-steps .journey-step-meta-row { order: 0; flex: 0 0 auto; gap: 10px; }
-.visit-steps .journey-step-meta-row .btn-step-props .props-text { font-size: 12px; }
-.visit-steps .step-props-card { flex-basis: 100%; margin-top: 6px; }
-.visit-steps .props-row { padding: 6px 12px; font-size: 12px; }
+.visit-steps .journey-step-content { padding-bottom: 10px; }
+.journey-step-line-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; font-size: 13px; }
+.visit-steps .journey-step-path { font-size: 13px; font-weight: 550; word-break: break-word; }
 .visit-steps .journey-step-amount { font-size: 11.5px; }
+.visit-steps .step-props-card { margin-top: 6px; }
+.visit-steps .props-row { padding: 6px 12px; font-size: 12px; }
 .journey-step-verb { flex-shrink: 0; color: var(--text-muted); font-weight: 400; }
 .visit-steps .journey-step-verb { font-size: 13px; }
 
-/* The clock time of each step stands on its own on the left, level with its icon;
-   what the step lasted is a small grey pill, so the two never look alike. */
+/* The source a visit came from shows its own logo on the rail */
+.journey-step-item.is-source .journey-step-circle { border-color: transparent; background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+.journey-step-item.is-source .journey-step-circle img { width: 14px; height: 14px; border-radius: 3px; }
+.journey-step-item.is-source .journey-step-circle svg { display: none; }
+.journey-step-item.is-source .journey-step-circle.no-logo { background: #efeaff; box-shadow: none; }
+.journey-step-item.is-source .journey-step-circle.no-logo img { display: none; }
+.journey-step-item.is-source .journey-step-circle.no-logo svg { display: block; }
+
+/* The clock time of each step stands on its own on the left, level with its icon */
 .journey-step-clock {
     flex-shrink: 0;
-    width: 40px;
+    width: 58px;
     padding-top: 1px;
     color: var(--text-muted);
     font-size: 12px;
@@ -4681,9 +4728,10 @@ html.nav-compact .demo-mode-cta span {
     white-space: nowrap;
 }
 .visit-steps .journey-step-clock { line-height: 24px; }
+
+/* What a step lasted, "+16s", only when it lasted at all */
 .visit-steps .journey-step-dur {
-    gap: 4px;
-    padding: 2px 8px 2px 6px;
+    padding: 1px 7px;
     border-radius: var(--radius-full);
     background: var(--bg-subtle);
     box-shadow: inset 0 0 0 1px var(--border-light);
@@ -4693,7 +4741,11 @@ html.nav-compact .demo-mode-cta span {
     line-height: 16px;
     font-variant-numeric: tabular-nums;
 }
-.visit-steps .journey-step-dur svg { width: 11px; height: 11px; }
+
+/* Properties open from the right end of their step's line */
+.visit-steps .btn-step-props { gap: 4px; height: 24px; margin-left: auto; padding: 0 6px 0 8px; border-radius: 6px; color: var(--text-secondary); font-size: 12.5px; font-weight: 500; }
+.visit-steps .btn-step-props:hover,
+.visit-steps .btn-step-props.active { background: var(--bg-subtle); color: var(--text-primary); }
 
 /* ── One visitor, on a phone ──────────────────────────────────────────────
    The hero stacks (small avatar beside the name, the figures in one row
@@ -4726,14 +4778,12 @@ html.nav-compact .demo-mode-cta span {
     .visit-head { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; padding: 8px 12px; text-align: left; }
     .visit-head-date { font-size: 13px; }
 
-    /* Steps: the icon says page or event, so the verb goes; the time stays on the right */
-    .visit-steps .journey-step-top { flex-direction: row; align-items: flex-start; gap: 10px; width: 100%; flex-basis: 100%; }
-    .visit-steps .journey-step-title-wrap { gap: 2px 8px; }
+    /* Steps: the icon says page or event, so the verb goes */
     .visit-steps .journey-step-verb { display: none; }
-    .visit-steps .journey-step-path { font-size: 13.5px; word-break: break-word; }
-    .visit-steps .journey-step-subtitle { flex-basis: 100%; word-break: break-word; }
-    .journey-step-clock, .visit-steps .journey-step-clock { width: 34px; font-size: 11.5px; }
+    .visit-steps .props-view { display: none; }
+    .visit-steps .btn-step-props > span:first-child::first-letter { text-transform: uppercase; }
+    .journey-step-item.is-source .journey-step-verb { display: inline; }
+    .journey-step-clock, .visit-steps .journey-step-clock { width: 50px; font-size: 11.5px; }
     .visit-steps .journey-step-item { gap: 8px; }
-    .visit-steps .journey-step-meta-row { margin-top: 6px; }
     .visit-steps .journey-step-content { padding-bottom: 12px; }
 }

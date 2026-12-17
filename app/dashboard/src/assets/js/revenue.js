@@ -190,7 +190,7 @@ const RevenuePage = {
           <td><span class="revenue-who">${source.category === "direct" || !source.name ? Icons.get("compass", { size: 14, color: "#8a93a3" }) : this.favicon(source.domain)}${this.esc(source.name || "Direct / None")}</span></td>
           <td><span class="revenue-who">${Icons.getCountryFlag(c.country_code || "UN", { size: 14 })}<span class="revenue-place">${this.esc(place || "Unknown")}</span></span></td>
           <td><span class="revenue-tech">
-            <span class="session-chip">${Icons.getDeviceArt(c.device, 15)}<span>${this.esc(c.device || "Desktop")}</span></span>
+            <span class="session-chip">${Icons.getDeviceIcon(c.device, 13)}<span>${this.esc(c.device || "Desktop")}</span></span>
             <span class="session-chip">${Icons.getOsIcon(c.os, 14)}<span>${this.esc(c.os || "Unknown")}</span></span>
             <span class="session-chip">${Icons.getBrowserIcon(c.browser, 14)}<span>${this.esc(c.browser || "Unknown")}</span></span>
           </span></td>
