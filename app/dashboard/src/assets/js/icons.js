@@ -588,17 +588,6 @@ const Icons = {
     return this.get("zap", { size, color: "#d97706" });
   },
 
-  /** A small coloured drawing of the device, for the visitor's profile. */
-  getDeviceArt(device, size = 18) {
-    const d = (device || "").toLowerCase();
-    const art = d === "mobile"
-      ? '<rect x="6" y="1.5" width="12" height="21" rx="2.6" fill="#1f2937"/><rect x="7.4" y="3.6" width="9.2" height="16" rx="1.2" fill="url(#pa)"/><rect x="10.3" y="2.3" width="3.4" height=".8" rx=".4" fill="#4b5563"/>'
-      : d === "tablet"
-        ? '<rect x="3" y="2" width="18" height="20" rx="2.4" fill="#1f2937"/><rect x="4.6" y="3.6" width="14.8" height="16.8" rx="1.2" fill="url(#pa)"/>'
-        : '<rect x="1.5" y="3" width="21" height="14" rx="2" fill="#cbd5e1"/><rect x="2.7" y="4.2" width="18.6" height="11.6" rx="1.2" fill="url(#pa)"/><path d="M9.5 17h5l.8 3h-6.6z" fill="#94a3b8"/><rect x="7" y="19.6" width="10" height="1.6" rx=".8" fill="#cbd5e1"/>';
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>${art}</svg>`;
-  },
-
   getDeviceIcon(device, size = 14) {
     const d = (device || "").toLowerCase();
     if (d === "mobile") return this.get("smartphone", { size });

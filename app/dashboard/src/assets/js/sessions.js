@@ -1130,7 +1130,7 @@ const SessionsPage = {
       if (el) el.innerHTML = html;
     };
     const fact = (icon, label, detail = "") => `<span class="session-fact-icon">${icon}</span><span>${this.escapeHtml(label)}</span>${detail ? `<small>${this.escapeHtml(detail)}</small>` : ""}`;
-    setHtml("detailDevice", fact(Icons.getDeviceArt(device, 18), device, firstEvt.screen ? `(${firstEvt.screen})` : ""));
+    setHtml("detailDevice", fact(Icons.getDeviceIcon(device, 16), device, firstEvt.screen ? `(${firstEvt.screen})` : ""));
     setHtml("detailOs", fact(Icons.getOsIcon(session.os, 16), session.os || "Unknown system"));
     setHtml("detailBrowser", fact(Icons.getBrowserIcon(session.browser, 16), session.browser || "Unknown browser"));
     setHtml("detailLocale", firstEvt.language ? this.escapeHtml(firstEvt.language) : notCollected);
@@ -1205,18 +1205,16 @@ const SessionsPage = {
   },
 
   /**
-   * One step of a visit, laid out like the Events stream: its number on a rail, its icon,
-   * name and page, the time on the right, then what came with it and its properties.
+   * One step of a visit on a single line: the time on the left, its icon on the rail, what
+   * happened, then only what adds to it (time until the next step, an amount, properties).
    */
-  stepMarkup({ kind, number, verb = "", title, subtitle = "", amount = "", time = "", timeTitle = "", meta = [], properties = [] }) {
+  stepMarkup({ kind, number, verb = "", title, icon = "", amount = "", time = "", pills = [], properties = [] }) {
     const id = `stepProps_${kind}_${number}_${Math.random().toString(36).slice(2, 8)}`;
     const toggle = properties.length
       ? `<button type="button" class="btn-step-props" aria-expanded="false" aria-controls="${id}" onclick="SessionsPage.toggleStepProps(this)">
-          <span class="props-text">Properties (${properties.length})</span>
-          <span class="props-chevron">${Icons.get("chevron-down", { size: 12 })}</span>
+          <span><span class="props-view">View </span>properties</span><span class="props-chevron">${Icons.get("chevron-down", { size: 13 })}</span>
         </button>`
       : "";
-    const metaRow = meta.length || toggle ? `<div class="journey-step-meta-row">${meta.join("")}${toggle}</div>` : "";
     const table = properties.length
       ? `<div class="step-props-card" id="${id}" hidden><div class="props-table">${properties.map(([key, value]) => `
           <div class="props-row"><span class="props-key font-mono">${this.escapeHtml(key)}</span><span class="props-val font-mono">${this.escapeHtml(value)}</span></div>`).join("")}
@@ -1224,53 +1222,56 @@ const SessionsPage = {
       : "";
     return `
       <div class="journey-step-item is-${kind}">
-        <span class="journey-step-clock" title="${this.escapeHtml(timeTitle)}">${this.escapeHtml(time)}</span>
+        <span class="journey-step-clock">${this.escapeHtml(time)}</span>
         <div class="journey-step-left">
-          <div class="journey-step-circle" aria-hidden="true">${Icons.stepIcon(kind, 14)}</div>
+          <div class="journey-step-circle" aria-hidden="true">${icon || Icons.stepIcon(kind, 14)}</div>
           <div class="journey-step-line"></div>
         </div>
         <div class="journey-step-content">
-          <div class="journey-step-top">
-            <div class="journey-step-title-wrap">
-              ${verb ? `<span class="journey-step-verb">${verb}</span>` : ""}<span class="journey-step-path">${title}</span>
-              ${amount ? `<span class="journey-step-amount">${this.escapeHtml(amount)}</span>` : ""}
-              ${subtitle ? `<span class="journey-step-subtitle font-mono">${subtitle}</span>` : ""}
-            </div>
+          <div class="journey-step-line-text">
+            ${verb ? `<span class="journey-step-verb">${verb}</span>` : ""}<span class="journey-step-path">${title}</span>
+            ${amount ? `<span class="journey-step-amount">${this.escapeHtml(amount)}</span>` : ""}
+            ${pills.join("")}${toggle}
           </div>
-          ${metaRow}
           ${table}
         </div>
       </div>`;
   },
 
-  metaItem(icon, text, title = "") {
-    return `<span class="journey-step-dur"${title ? ` title="${this.escapeHtml(title)}"` : ""}>${icon}<span>${text}</span></span>`;
+  /** A small grey pill beside a step: the time until the next one, or a campaign tag. */
+  stepPill(text, label = "") {
+    return `<span class="journey-step-dur"${label ? ` aria-label="${this.escapeHtml(label)}"` : ""}>${this.escapeHtml(text)}</span>`;
   },
 
-  /** How a visit began: the source the visitor came from and the page they landed on. */
+  /** How a visit began: the logo and name of where the visitor came from, and its campaign tags. */
   arrivalStep(visit, firstEvent) {
     const source = visit.source || {};
     const data = firstEvent?.data || {};
     const date = this.parseTimestamp(visit.started_at);
     const direct = source.category === "direct" || !source.name;
     const utm = { campaign: data.utm_campaign || data.utm?.utm_campaign, medium: data.utm_medium || data.utm?.utm_medium };
-    const meta = [
-      direct ? "" : this.metaItem(Icons.get("link", { size: 12, color: "#64748b" }), this.escapeHtml(source.domain || source.name)),
-      utm.medium ? this.metaItem(Icons.get("tag", { size: 12, color: "#64748b" }), this.escapeHtml(utm.medium), "UTM medium") : "",
-      utm.campaign ? this.metaItem(Icons.get("tag", { size: 12, color: "#64748b" }), this.escapeHtml(utm.campaign), "UTM campaign") : "",
-    ].filter(Boolean);
+    // The source's own logo sits on the rail; without one (or if it fails to load) the arrival sign does.
+    const icon = direct
+      ? ""
+      : source.domain
+        ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(source.domain)}&sz=32" alt="" loading="lazy"
+            onerror="this.parentElement.classList.add('no-logo');">${Icons.stepIcon("arrival", 12)}`
+        : Icons.get(source.category === "ai" ? "bot" : "link", { size: 13, color: "#7c5cf6" });
     return this.stepMarkup({
-      kind: "arrival",
+      kind: source.domain && !direct ? "source" : "arrival",
       number: 1,
-      title: direct ? "Came directly" : `Came from ${this.escapeHtml(source.name)}`,
-      subtitle: this.escapeHtml(visit.entry_page || "/"),
-      time: date ? TimeFormat.time(date) : "",
-      timeTitle: date ? TimeFormat.time(date, { seconds: true }) : "",
-      meta,
+      verb: direct ? "" : "Came from",
+      title: direct ? "Came directly" : this.escapeHtml(source.name),
+      icon,
+      time: date ? TimeFormat.time(date, { seconds: true }) : "",
+      pills: [
+        utm.medium ? this.stepPill(utm.medium, "UTM medium") : "",
+        utm.campaign ? this.stepPill(utm.campaign, "UTM campaign") : "",
+      ].filter(Boolean),
     });
   },
 
-  /** A page seen, an event or a purchase, with the time spent until the next step. */
+  /** A page seen, an event or a purchase, with the time spent until the next step when there was any. */
   journeyStep(evt, visitEvents, visit, number) {
     const isPageview = evt.name === "pageview";
     const data = evt.data && typeof evt.data === "object" ? evt.data : {};
@@ -1287,21 +1288,15 @@ const SessionsPage = {
     const title = isPageview
       ? this.pageLink(data, data.path || "/", "journey-step-link")
       : this.escapeHtml(evt.name);
-    const subtitle = isPageview
-      ? this.escapeHtml(data.title || "")
-      : data.path ? this.pageLink(data, data.path, "journey-step-link") : "";
-    const meta = [this.metaItem(Icons.get("clock", { size: 12, color: "#64748b" }), this.escapeHtml(duration), "Time until the next step")];
 
     return this.stepMarkup({
       kind: isPageview ? "pageview" : isPurchase ? "purchase" : "event",
       number,
       verb: isPageview ? "Viewed page" : isPurchase ? "Paid with" : "Triggered event",
       title,
-      subtitle,
       amount: isPurchase ? RevenuePage.money(amount, typeof data.currency === "string" ? data.currency.toUpperCase() : null) : "",
-      time: date ? TimeFormat.time(date) : evt.timestamp,
-      timeTitle: date ? TimeFormat.time(date, { seconds: true }) : "",
-      meta,
+      time: date ? TimeFormat.time(date, { seconds: true }) : evt.timestamp,
+      pills: duration && duration !== "0s" ? [this.stepPill(`+${duration}`, "Time until the next step")] : [],
       properties,
     });
   },
