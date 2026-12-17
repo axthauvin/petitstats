@@ -5,6 +5,8 @@ const RevenuePage = {
 
   init() {
     this.chart = new PetitstatsChart("revenueTrendChart", "revenueTrendTooltip", {
+      // Money comes in lumps: bars read it better than a curve between orders.
+      chartType: "bar",
       activeSeries: ["revenue"],
       seriesConfig: {
         revenue: {

@@ -92,6 +92,7 @@ const ChartAnnotations = {
 
   attach(chart) {
     this.chart = chart;
+    this.bindVisibility();
     document.getElementById("btnAddChartNote")?.addEventListener("click", (event) => {
       event.stopPropagation();
       this.openForm({ anchor: event.currentTarget });
@@ -106,12 +107,48 @@ const ChartAnnotations = {
     });
   },
 
+  /** The notes can be hidden from the chart; the choice is remembered on this browser. */
+  VISIBILITY_KEY: "petitstats_chart_notes_hidden",
+
+  bindVisibility() {
+    const button = document.getElementById("btnToggleChartNotes");
+    if (!button) return;
+    let hidden = false;
+    try {
+      hidden = localStorage.getItem(this.VISIBILITY_KEY) === "true";
+    } catch (e) {}
+    const apply = () => {
+      button.classList.toggle("active", !hidden);
+      button.setAttribute("aria-pressed", String(!hidden));
+      button.title = hidden ? "Show the notes on the chart" : "Hide the notes from the chart";
+      this.chart.setAnnotationsVisible(!hidden);
+    };
+    button.addEventListener("click", () => {
+      hidden = !hidden;
+      try {
+        localStorage.setItem(this.VISIBILITY_KEY, String(hidden));
+      } catch (e) {}
+      if (hidden) this.close();
+      apply();
+    });
+    apply();
+  },
+
+  /** The number of notes beside their toggle, which only shows once there are some. */
+  renderCount() {
+    const count = document.getElementById("chartNotesCount");
+    if (!count) return;
+    count.textContent = String(this.notes.length);
+    document.getElementById("btnToggleChartNotes")?.toggleAttribute("hidden", this.notes.length === 0);
+  },
+
   /** Loads the notes of a website and shows them on the chart. */
   async load(siteId) {
     if (!this.chart || !siteId) return;
     if (siteId !== this.siteId) {
       this.siteId = siteId;
       this.notes = [];
+      this.renderCount();
       this.close();
       this.chart.setAnnotations([]);
     }
@@ -119,6 +156,7 @@ const ChartAnnotations = {
       const notes = await Api.getAnnotations(siteId);
       if (siteId !== this.siteId) return;
       this.notes = notes;
+      this.renderCount();
       this.chart.setAnnotations(notes);
     } catch (error) {
       console.error("Could not load the chart notes:", error);

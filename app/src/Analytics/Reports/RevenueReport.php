@@ -136,6 +136,24 @@ final class RevenueReport
     }
 
     /**
+     * Money brought in by each session from $start to the end of the period, in
+     * the currency of most orders: what AcquisitionReport sets beside the visits.
+     *
+     * @return array{currency: ?string, sessions: array<string, array{revenue: float, orders: int}>}
+     */
+    public function bySession(string $start): array
+    {
+        [$currency, , $orders] = self::inMainCurrency($this->orders($start), (int) strtotime($start . ' UTC'));
+        $sessions = [];
+        foreach ($orders as $order) {
+            $sessions[$order['session_id']] ??= ['revenue' => 0.0, 'orders' => 0];
+            $sessions[$order['session_id']]['revenue'] += $order['revenue'];
+            $sessions[$order['session_id']]['orders']++;
+        }
+        return ['currency' => $currency !== '' ? $currency : null, 'sessions' => $sessions];
+    }
+
+    /**
      * The orders in the currency of most orders made since $since, which
      * also takes the orders without a currency.
      *

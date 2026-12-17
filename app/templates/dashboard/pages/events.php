@@ -18,7 +18,7 @@
     <div class="chart-container-card full-width-chart" style="margin-bottom: 24px;">
         <div class="events-selection-head">
             <div class="events-selection-title-wrap">
-                <span class="chart-eyebrow">SELECTION</span>
+                <span class="chart-eyebrow">Selection</span>
                 <h2 class="events-selection-title" id="eventsSelectionTitle">All events</h2>
             </div>
             <button type="button" class="btn-page" id="eventsSelectionReset" hidden>Show all events</button>
@@ -26,7 +26,7 @@
         <div class="event-insights-strip" id="eventInsightsStrip" aria-label="Event insights" aria-live="polite"></div>
         <div class="chart-header">
             <div>
-                <span class="chart-eyebrow">EVENT TREND</span>
+                <span class="chart-eyebrow">Event trend</span>
                 <div class="chart-legend-metrics-row" id="eventsTrendLegend"></div>
             </div>
         </div>

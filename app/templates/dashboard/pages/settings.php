@@ -2,17 +2,41 @@
     <div class="settings-page-header">
         <div>
             <h2>Settings</h2>
-            <p>Manage the people who are allowed to access Petitstats, as well as the settings for each website and where to store the data.</p>
+            <p>People, data and preferences of this Petitstats.</p>
         </div><a class="btn-outline" href="#websites">Back to websites</a>
     </div>
-    <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-        <button class="settings-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settingsAccessPanel" id="settingsAccessTab" data-settings-tab="access">Access</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsTrackingPanel" id="settingsTrackingTab" data-settings-tab="tracking">Tracking</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDatabasePanel" id="settingsDatabaseTab" data-settings-tab="database">Database</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsAssistantsPanel" id="settingsAssistantsTab" data-settings-tab="assistants">AI assistants</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDisplayPanel" id="settingsDisplayTab" data-settings-tab="display">Display</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsUpdatesPanel" id="settingsUpdatesTab" data-settings-tab="updates">Updates<span class="update-dot update-dot--tab" data-update-dot title="A new Petitstats version is available" hidden></span></button>
-    </div>
+    <!-- Sections, grouped by what they are about, beside the one being read -->
+    <div class="settings-layout">
+        <nav class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+            <span class="settings-tab-group" role="presentation">Workspace</span>
+            <button class="settings-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settingsAccessPanel" id="settingsAccessTab" data-settings-tab="access">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                <span class="settings-tab-text"><span>Access</span><small>People and invitations</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsAssistantsPanel" id="settingsAssistantsTab" data-settings-tab="assistants">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+                <span class="settings-tab-text"><span>AI assistants</span><small>MCP connection</small></span>
+            </button>
+            <span class="settings-tab-group" role="presentation">Data</span>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsTrackingPanel" id="settingsTrackingTab" data-settings-tab="tracking">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></span>
+                <span class="settings-tab-text"><span>Tracking</span><small>Privacy, API, IP addresses</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDatabasePanel" id="settingsDatabaseTab" data-settings-tab="database">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
+                <span class="settings-tab-text"><span>Database</span><small>Storage, export, move</small></span>
+            </button>
+            <span class="settings-tab-group" role="presentation">Preferences</span>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDisplayPanel" id="settingsDisplayTab" data-settings-tab="display">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span>
+                <span class="settings-tab-text"><span>Display</span><small>Time format</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsUpdatesPanel" id="settingsUpdatesTab" data-settings-tab="updates">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>
+                <span class="settings-tab-text"><span>Updates</span><small>Version and changelog</small></span><span class="update-dot update-dot--tab" data-update-dot title="A new Petitstats version is available" hidden></span>
+            </button>
+        </nav>
+        <div class="settings-panels">
     <div class="settings-panel" id="settingsAccessPanel" role="tabpanel" aria-labelledby="settingsAccessTab" data-settings-panel="access">
         <section class="settings-card" id="inviteUserCard">
             <div class="settings-card-heading">
@@ -222,5 +246,7 @@
                 <button type="button" class="btn-outline" id="updateRollback" hidden>Go back to the previous version</button>
             </div>
         </section>
+    </div>
+        </div>
     </div>
 </div>

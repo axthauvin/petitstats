@@ -190,7 +190,7 @@ const WebsitesPage = {
         const titleStr = data.map((v, idx) => `D-${data.length - 1 - idx}: ${v}`).join(' | ');
 
         return `
-            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" style="vertical-align: middle; overflow: visible;" title="${titleStr}">
+            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none" preserveAspectRatio="none" style="vertical-align: middle; overflow: visible;" title="${titleStr}">
                 <path d="${areaPath}" fill="#3b82f6" fill-opacity="0.12" />
                 <path d="${path}" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 <circle cx="${points[points.length - 1].x.toFixed(1)}" cy="${points[points.length - 1].y.toFixed(1)}" r="2.2" fill="#3b82f6" />

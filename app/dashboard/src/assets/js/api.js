@@ -134,7 +134,10 @@ const Api = {
     customDates = null,
     date = "",
     hour = null,
-    eventName = "",
+    hourSpan = 1,
+    events = [],
+    eventsMatch = "any",
+    minEvents = 0,
   } = {}) {
     const targetSite =
       siteId && siteId !== "all"
@@ -151,8 +154,13 @@ const Api = {
     });
     if (search) params.append("search", search);
     if (date) params.append("date", date);
-    if (date && Number.isInteger(hour)) params.append("hour", String(hour));
-    if (eventName && eventName !== "all") params.append("event_name", eventName);
+    if (date && Number.isInteger(hour)) {
+      params.append("hour", String(hour));
+      if (hourSpan > 1) params.append("hours", String(hourSpan));
+    }
+    events.forEach((name) => params.append("events[]", name));
+    if (events.length > 1 && eventsMatch === "all") params.append("events_match", "all");
+    if (minEvents > 0) params.append("min_events", String(minEvents));
     if (targetSite) params.append("site_id", targetSite);
     const dates = customDates || (window.App && window.App.customDates);
     if (range === "custom" && dates) {

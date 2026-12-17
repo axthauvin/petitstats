@@ -115,7 +115,7 @@ const OverviewPage = {
   bindEvents() {
     // Multi-series superposition toggles (Views / Visitors / Visits)
     const seriesBtns = document.querySelectorAll(
-      "#chartSeriesToggles .chart-toggle-btn",
+      "#chartSeriesToggles [data-series]",
     );
     seriesBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -123,11 +123,9 @@ const OverviewPage = {
         if (this.chart) {
           if (seriesKey === "revenue") this.chart.toggleMoney();
           else this.chart.toggleSeries(seriesKey);
-          if (this.chart.isSeriesActive(seriesKey)) {
-            btn.classList.add("active");
-          } else {
-            btn.classList.remove("active");
-          }
+          const active = this.chart.isSeriesActive(seriesKey);
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", String(active));
         }
       });
     });
@@ -391,7 +389,6 @@ const OverviewPage = {
   /** The revenue total beside the traffic ones, and its toggle, for websites that made money. */
   renderRevenueLegend() {
     const has = Boolean(this.revenue);
-    document.getElementById("chartRevenueIndicator").hidden = !has;
     document.getElementById("chartRevenueToggle").hidden = !has;
     if (has) document.getElementById("chartTotalRevenue").textContent = this.money(this.revenue.revenue, { compact: true });
   },

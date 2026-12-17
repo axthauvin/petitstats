@@ -37,6 +37,11 @@ const Icons = {
     "check-circle":
       '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
     "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    // Concentric rings: an event that was triggered.
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    "credit-card": '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+    "log-in": '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
     "arrow-up-down": '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
     "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -575,6 +580,17 @@ const Icons = {
   },
 
   // Devices
+  /** A small coloured drawing of the device, for the visitor's profile. */
+  getDeviceArt(device, size = 18) {
+    const d = (device || "").toLowerCase();
+    const art = d === "mobile"
+      ? '<rect x="6" y="1.5" width="12" height="21" rx="2.6" fill="#1f2937"/><rect x="7.4" y="3.6" width="9.2" height="16" rx="1.2" fill="url(#pa)"/><rect x="10.3" y="2.3" width="3.4" height=".8" rx=".4" fill="#4b5563"/>'
+      : d === "tablet"
+        ? '<rect x="3" y="2" width="18" height="20" rx="2.4" fill="#1f2937"/><rect x="4.6" y="3.6" width="14.8" height="16.8" rx="1.2" fill="url(#pa)"/>'
+        : '<rect x="1.5" y="3" width="21" height="14" rx="2" fill="#cbd5e1"/><rect x="2.7" y="4.2" width="18.6" height="11.6" rx="1.2" fill="url(#pa)"/><path d="M9.5 17h5l.8 3h-6.6z" fill="#94a3b8"/><rect x="7" y="19.6" width="10" height="1.6" rx=".8" fill="#cbd5e1"/>';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="pa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>${art}</svg>`;
+  },
+
   getDeviceIcon(device, size = 14) {
     const d = (device || "").toLowerCase();
     if (d === "mobile") return this.get("smartphone", { size });

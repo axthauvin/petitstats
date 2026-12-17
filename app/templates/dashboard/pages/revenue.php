@@ -53,7 +53,7 @@
     <p class="revenue-note" id="revenueCurrencyNote" hidden></p>
     <div class="chart-container-card full-width-chart revenue-trend-card">
       <div class="chart-header">
-        <div><span class="chart-eyebrow">REVENUE TREND</span></div>
+        <div><span class="chart-eyebrow">Revenue trend</span></div>
       </div>
       <div class="canvas-wrapper">
         <div id="revenueTrendChart" class="chart-canvas"></div>

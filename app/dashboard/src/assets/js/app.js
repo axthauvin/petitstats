@@ -71,6 +71,7 @@ const App = {
     SessionsPage.init();
     FunnelsPage.init();
     RevenuePage.init();
+    AcquisitionPage.init();
 
     // Handle URL routing
     window.addEventListener("hashchange", () => this.handleRoute());
