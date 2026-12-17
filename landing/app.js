@@ -1,42 +1,44 @@
-// Progressive enhancement only. All page content lives in index.html.
+// Progressive enhancement only. All page content lives in the HTML.
 if (window.lucide) window.lucide.createIcons();
 
-const copyBtn = document.querySelector(".terminal-copy");
-if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-        const textToCopy = copyBtn.getAttribute("data-copy");
-        if (!textToCopy) return;
-
-        const onCopySuccess = () => {
-            copyBtn.classList.add("copied");
-            copyBtn.setAttribute("title", "Copied!");
-            setTimeout(() => {
-                copyBtn.classList.remove("copied");
-                copyBtn.setAttribute("title", "Copy commands");
-            }, 2000);
-        };
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            try {
-                await navigator.clipboard.writeText(textToCopy);
-                onCopySuccess();
-                return;
-            } catch (e) {
-                // Fallback
-            }
-        }
-
-        const textarea = document.createElement("textarea");
-        textarea.value = textToCopy;
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
+async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
-            document.execCommand("copy");
-            onCopySuccess();
-        } finally {
-            document.body.removeChild(textarea);
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {
+            // Falls back below.
         }
-    });
+    }
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        return document.execCommand("copy");
+    } finally {
+        document.body.removeChild(textarea);
+    }
 }
+
+// Every button with a data-copy attribute copies it: the terminal on the
+// home page, the code blocks on the install page.
+document.querySelectorAll("[data-copy]").forEach((button) => {
+    const label = button.querySelector("span");
+    const idleLabel = label ? label.textContent : "";
+    const idleTitle = button.getAttribute("title");
+    button.addEventListener("click", async () => {
+        const text = button.getAttribute("data-copy");
+        if (!text || !(await copyText(text))) return;
+        button.classList.add("copied");
+        if (label) label.textContent = "Copied";
+        if (idleTitle) button.setAttribute("title", "Copied!");
+        setTimeout(() => {
+            button.classList.remove("copied");
+            if (label) label.textContent = idleLabel;
+            if (idleTitle) button.setAttribute("title", idleTitle);
+        }, 2000);
+    });
+});

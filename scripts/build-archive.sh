@@ -47,7 +47,6 @@ chmod 755 "${STAGING_DIR}"
 EXCLUDES=(
     "tests"
     "umami-import"
-    "bin/seed-demo.php"
     "phpstan*.neon"
     "phpunit.xml"
     ".phpunit.cache"

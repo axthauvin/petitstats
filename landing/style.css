@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap");
 
 :root {
     --ink: #101828;
@@ -553,18 +553,13 @@ body {
     color: #6366f1;
 }
 
-/* Funnels is the key / star feature */
+/* Funnels is the key / star feature: a fine blue ring around its card */
 .funnels-card {
-    background: linear-gradient(
-        135deg,
-        #eef2ff 0%,
-        #ffffff 42%,
-        #e0e7ff 100%
-    ) !important;
-    border-color: #a5b4fc !important;
+    background: #fff !important;
     box-shadow:
-        0 10px 32px -4px rgba(99, 102, 241, 0.12),
-        0 4px 12px rgba(16, 24, 40, 0.04) !important;
+        0 0 0 1.5px rgba(37, 99, 235, 0.28),
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 12px 32px -16px rgba(37, 99, 235, 0.3) !important;
 }
 .funnels-card .card-copy > i,
 .funnels-card .card-copy > svg {
@@ -1722,3 +1717,161 @@ h3 {
         padding: 18px 16px 4px;
     }
 }
+
+
+/* ==========================================================================
+   Same design system as the dashboard: Geist, a cool grey canvas, white
+   cards lifted by soft shadows (no tinted gradients), ink buttons lit from
+   above and white keys on a hairline ring.
+   ========================================================================== */
+:root {
+    --ink: #0d1220;
+    --ink-key: #11151d;
+    --ink-key-soft: #262c38;
+    --muted: #4a5363;
+    --faint: #8a93a3;
+    --line: #e6e8ec;
+    --paper: #f3f4f6;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --violet-pale: #eef4ff;
+    --shadow-card: 0 0 0 1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.14);
+    --shadow-lifted: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04), 0 30px 60px -30px rgba(15, 23, 42, 0.35);
+    --shadow-raised: 0 0 0 1px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.07), 0 2px 6px -3px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-raised-hover: 0 0 0 1px rgba(15, 23, 42, 0.13), 0 2px 4px rgba(15, 23, 42, 0.08), 0 6px 12px -6px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-ink: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px #0b0e14, 0 1px 2px rgba(11, 14, 20, 0.3), 0 6px 14px -6px rgba(11, 14, 20, 0.45);
+}
+
+body {
+    background: var(--paper);
+    font-family: "Geist", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-weight: 650; letter-spacing: -0.035em; }
+.hero h1 em, .product-intro em, .principles-intro em, .install h2 em, .assistants h2 em {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--blue);
+}
+.hero-lead, .product-intro > p:last-child, .principles-intro > p:last-child, .card-copy .card-sub, .install-lead, .assistants-copy > p { color: var(--muted); }
+
+/* Navigation: a frosted bar that stays on top */
+.nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    width: 100%;
+    padding: 0 max(24px, calc((100% - 1180px) / 2));
+    background: rgba(243, 244, 246, 0.8);
+    backdrop-filter: saturate(1.6) blur(14px);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+}
+.nav nav a { color: var(--muted); font-size: 13px; font-weight: 550; }
+.nav nav a:hover { color: var(--ink); }
+
+/* Buttons: ink keys and white keys, as in the dashboard */
+.button {
+    border: 0;
+    border-radius: 10px;
+    padding: 0 16px;
+    height: 40px;
+    background: linear-gradient(180deg, var(--ink-key-soft) 0%, var(--ink-key) 100%);
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: var(--shadow-ink);
+}
+.button:hover { background: linear-gradient(180deg, #323a48 0%, #171c26 100%); border-color: transparent; box-shadow: var(--shadow-ink); }
+.button:active { transform: translateY(0.5px) scale(0.985); background: linear-gradient(180deg, var(--ink-key-soft) 0%, var(--ink-key) 100%); box-shadow: var(--shadow-ink); }
+.button-secondary, .nav-github {
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-raised);
+}
+.button-secondary { height: 40px; padding: 0 16px; font-size: 13.5px; }
+.button-secondary:hover, .nav-github:hover { background: #fff; border-color: transparent; color: var(--ink); box-shadow: var(--shadow-raised-hover); }
+.nav-github { height: 36px; padding: 0 13px; font-size: 13px; }
+
+/* Hero: the dashboard in a browser window lifted off the page */
+.hero-glow { opacity: 0.55; }
+.hero-product-shot {
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--shadow-lifted);
+}
+.browser-bar { background: #fbfbfc; border-bottom: 1px solid var(--line); }
+.browser-address { border: 0; background: #f1f2f4; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05); }
+
+/* Feature cards: white, lifted, the screenshot inside a fine frame */
+.product-card,
+.sessions-card,
+.events-card,
+.funnels-card,
+.import-card {
+    border: 0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+.product-card:hover { box-shadow: var(--shadow-card); }
+.product-shot {
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 20px 40px -24px rgba(15, 23, 42, 0.35);
+    overflow: hidden;
+}
+.product-card .card-copy > svg,
+.product-card .card-copy > i {
+    padding: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, var(--ink-key-soft) 0%, var(--ink-key) 100%);
+    color: #fff !important;
+    box-shadow: var(--shadow-ink);
+}
+.card-copy h3 { font-size: 26px; }
+.card-copy .card-lead { color: var(--ink); font-weight: 500; }
+
+/* AI assistants band and principles: plain white cards */
+.assistants {
+    border: 0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+.assistants-list li {
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: var(--shadow-raised);
+    font-weight: 550;
+}
+.principles-grid {
+    gap: 14px;
+    border: 0;
+    background: none;
+}
+.principles-grid article {
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+.principles-grid i,
+.principles-grid svg { color: var(--blue); }
+
+/* Install: a white card next to the terminal */
+.install {
+    border: 0;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+}
+.install-terminal { border-radius: 14px; box-shadow: 0 0 0 1px #0b0e14, 0 24px 48px -24px rgba(11, 14, 20, 0.6); }
+
+footer { color: var(--faint); }
