@@ -2,8 +2,8 @@
 <div class="page-view" id="page-events">
     <div class="page-header-box">
         <div class="page-intro">
-            <h1>Events Explorer</h1>
-            <p>Live stream of tracked pageviews, custom interactions, and system events.</p>
+            <h1>Events</h1>
+            <p>Which events happen more or less than usual, and every event as it comes.</p>
         </div>
     </div>
 
@@ -14,22 +14,19 @@
             <button type="button" id="clearSessionFilterBtn" style="border: none; background: transparent; cursor: pointer; color: #0284c7; font-size: 14px; padding: 0 2px;">✕</button>
         </div>
     </div>
+    <!-- Events happening more, or less, than in the previous period -->
+    <section class="acquisition-section" id="eventsTrends"></section>
+
     <!-- Selection overview: key figures and trend for the selected events (or all of them). -->
     <div class="chart-container-card full-width-chart" style="margin-bottom: 24px;">
         <div class="events-selection-head">
             <div class="events-selection-title-wrap">
-                <span class="chart-eyebrow">Selection</span>
                 <h2 class="events-selection-title" id="eventsSelectionTitle">All events</h2>
             </div>
             <button type="button" class="btn-page" id="eventsSelectionReset" hidden>Show all events</button>
         </div>
         <div class="event-insights-strip" id="eventInsightsStrip" aria-label="Event insights" aria-live="polite"></div>
-        <div class="chart-header">
-            <div>
-                <span class="chart-eyebrow">Event trend</span>
-                <div class="chart-legend-metrics-row" id="eventsTrendLegend"></div>
-            </div>
-        </div>
+        <div class="chart-legend-metrics-row events-trend-legend" id="eventsTrendLegend"></div>
         <div class="canvas-wrapper">
             <div id="eventsTrendChart" class="chart-canvas"></div>
             <div id="eventsTrendTooltip" class="chart-tooltip"></div>
@@ -41,7 +38,7 @@
         <div class="events-card-header">
             <div>
                 <span class="events-card-title">Event breakdown</span>
-                <p class="events-card-hint">Click an event to focus on it, then click others to compare them.</p>
+                <p class="events-card-hint">Click events to see only them, on the chart and in the stream.</p>
             </div>
             <input type="search" class="event-series-search events-breakdown-search" id="eventsBreakdownSearch" placeholder="Search events…" autocomplete="off" aria-label="Search events">
         </div>
@@ -72,7 +69,7 @@
 
     <div class="data-table-card events-stream-card">
         <div class="events-card-header">
-            <span class="events-card-title" id="eventsStreamTitle">Real-Time Event Stream</span>
+            <span class="events-card-title" id="eventsStreamTitle">Latest events</span>
             <span id="eventsPageInfo" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Page 1 of 1</span>
         </div>
 

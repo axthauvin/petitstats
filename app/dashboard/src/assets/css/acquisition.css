@@ -38,7 +38,7 @@
 .acq-section-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
 .acq-section-row .acq-section-title { margin:0; }
 .acq-tabs .chart-toggle-btn { height:26px; font-size:12px; }
-.acq-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.acq-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
 .acq-card { padding:20px; border-radius:var(--radius-lg); background:var(--bg-surface); box-shadow:var(--shadow-card); }
 .acq-card-head { display:flex; align-items:center; gap:12px; }
 .acq-card-head h3 { margin:0; color:var(--text-primary); font-size:15px; font-weight:600; line-height:1.35; }
@@ -47,6 +47,9 @@
 .acq-card-icon.is-down { background:#fde4e4; color:#c0362c; }
 .acq-change-list { display:flex; flex-direction:column; gap:6px; margin:16px 0 0; padding:0; list-style:none; }
 .acq-change-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:10px; background:var(--bg-subtle); font-size:13.5px; }
+.acq-change-list li.is-clickable { cursor:pointer; transition:var(--transition); }
+.acq-change-list li.is-clickable:hover { background:var(--bg-sunken); }
+.acq-change-list li.is-selected { box-shadow:inset 0 0 0 1.5px var(--ink); }
 .acq-page { min-width:0; overflow:hidden; color:var(--text-primary); font-family:var(--font-mono); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
 .acq-figures { display:inline-flex; align-items:center; gap:12px; flex-shrink:0; }
 .acq-change { color:var(--text-muted); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }

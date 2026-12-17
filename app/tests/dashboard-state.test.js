@@ -125,15 +125,15 @@ test('events key figures compare the selection with the previous period', () => 
   for (const label of ['Events', 'Unique visitors', 'Sessions', 'Event types']) {
     assert.ok(html.includes(label), `must include ${label}`);
   }
-  assert.ok(html.includes('event-delta-up" title="vs previous period">+20%'), 'events grew by 20%');
-  assert.ok(html.includes('event-delta-down" title="vs previous period">-20%'), 'visitors dropped by 20%');
-  assert.ok(html.includes('class="event-delta">0%'), 'sessions did not change');
+  assert.ok(html.includes('acq-change is-up') && html.includes('↑ 20 %'), 'events grew by 20%');
+  assert.ok(html.includes('acq-change is-down') && html.includes('↓ 20 %'), 'visitors dropped by 20%');
+  assert.ok(html.includes('class="acq-change">0 %'), 'sessions did not change');
 
   EventsPage.selected = new Set(['CV Upload']);
   EventsPage.renderInsights({ events: 120, visitors: 40, sessions: 50, previous: null }, types);
   const focused = getEl('eventInsightsStrip').innerHTML;
   assert.ok(focused.includes('Events per visitor') && focused.includes('3.0'), 'a selection shows events per visitor');
-  assert.ok(!focused.includes('event-delta'), 'all-time ranges have nothing to compare with');
+  assert.ok(!focused.includes('acq-change'), 'all-time ranges have nothing to compare with');
 });
 
 test('clicking events focuses on one, then adds and removes others', () => {
@@ -165,7 +165,7 @@ test('events breakdown highlights the selection and computes shares', () => {
   assert.match(html, /data-event="purchase" class="events-breakdown-row is-selected is-last-pinned"/);
   assert.ok(html.indexOf('"purchase"') < html.indexOf('"signup"'), 'the selected event moves above more frequent ones');
   assert.ok(html.includes('75.0%') && html.includes('25.0%'), 'shares of all events');
-  assert.ok(html.includes('+50%') && html.includes('>New<'), 'change vs previous period');
+  assert.ok(html.includes('↑ 50 %') && html.includes('>New<'), 'change vs previous period');
 
   EventsPage.selected = new Set();
   EventsPage.breakdownQuery = 'zzz';

@@ -614,6 +614,8 @@ class PetitstatsChart {
         this.yMax = max;
         const axisText = { color: CHART_AXIS_TEXT, fontSize: 11, fontFamily: CHART_FONT };
         const money = !isEmpty && this.hasMoney() ? this.moneyScale(Math.round(max / step)) : null;
+        // On a phone the plot needs the width: the money axis is left out, its amounts stay in the tooltip.
+        const narrow = this.container.clientWidth < 500;
         const xAxis = {
             type: 'category',
             data: this.data.map(item => item.label || ''),
@@ -646,7 +648,7 @@ class PetitstatsChart {
             animationDuration: 500,
             animationDurationUpdate: 300,
             textStyle: { fontFamily: CHART_FONT },
-            grid: { left: 8, right: 16, top: this.annotationOptions ? 28 : 16, bottom: 4, containLabel: true },
+            grid: { left: narrow ? 0 : 8, right: narrow ? 6 : 16, top: this.annotationOptions ? 28 : 16, bottom: 4, containLabel: true },
             title: {
                 show: isEmpty,
                 text: 'No data available for this period',
@@ -670,7 +672,7 @@ class PetitstatsChart {
                 min: 0,
                 max: money.max,
                 interval: money.step,
-                axisLabel: { ...axisText, color: PetitstatsChart.withAlpha(this.money.color, 0.85), formatter: (value) => (this.money.axisFormat || this.money.format || String)(value) },
+                axisLabel: { ...axisText, show: !narrow, color: PetitstatsChart.withAlpha(this.money.color, 0.85), formatter: (value) => (this.money.axisFormat || this.money.format || String)(value) },
                 splitLine: { show: false },
             }] : yAxis,
             series: money ? [...traffic, this.moneySeries(isBar)] : traffic,

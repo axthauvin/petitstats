@@ -721,7 +721,7 @@ const App = {
       websites: "Websites & Projects",
       overview: "Analytics Overview",
       acquisition: "Acquisition",
-      events: "Events Stream",
+      events: "Events",
       sessions: "User Sessions",
       funnels: "Funnels",
       revenue: "Revenue",

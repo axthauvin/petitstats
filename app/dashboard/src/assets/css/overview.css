@@ -233,4 +233,24 @@
 .chart-tooltip-details.is-flush { padding: 10px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.09); }
 /* Taller than the other charts: room for the tooltip beside a point without hiding the rest. */
 #page-overview .full-width-chart .canvas-wrapper { height: 340px; }
-@media (max-width: 767px) { #page-overview .full-width-chart .canvas-wrapper { height: 280px; } }
+/* Phones: the figures in a compact block, then a tall chart, as the first things seen. */
+@media (max-width: 767px) {
+  #page-overview .umami-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-bottom: 14px; border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: var(--shadow-card); overflow: hidden; }
+  #page-overview .umami-stat-card { min-height: 0; padding: 12px 12px 11px; border-radius: 0; box-shadow: none; }
+  #page-overview .umami-stat-card:hover { box-shadow: none; }
+  #page-overview .umami-stat-card:nth-child(n+4) { border-top: 1px solid var(--border-light); }
+  #page-overview .umami-stat-card:not(:nth-child(3n+1)) { border-left: 1px solid var(--border-light); }
+  #page-overview .umami-stat-label { margin-bottom: 6px; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+  #page-overview .umami-stat-value { margin-bottom: 6px; font-size: 21px; }
+  #page-overview .umami-stat-delta { padding: 1px 6px 1px 4px; font-size: 10.5px; }
+  #page-overview .full-width-chart { padding: 16px 14px 12px; }
+  #page-overview .full-width-chart .canvas-wrapper { height: 330px; }
+  #page-overview .chart-legend { margin: -4px 0 0 -8px; }
+  #page-overview .chart-legend-item { padding: 6px 10px; }
+  #page-overview .chart-legend-value { font-size: 21px; }
+  #page-overview .chart-header-controls { flex-wrap: nowrap; }
+  #page-overview .chart-annotation-marker .annotation-badge { --badge-size: 18px; }
+  #page-overview .chart-annotation-marker .annotation-badge svg { width: 10px; height: 10px; }
+  /* Rows keep the value and its count: the share is in the tooltip on wider screens. */
+  #page-overview .pill-pct { display: none; }
+}
