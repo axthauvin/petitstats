@@ -152,6 +152,7 @@ use Petitstats\Http\View;
     <?php include View::path('dashboard/modals/session-detail'); ?>
     <?php include View::path('dashboard/modals/add-site'); ?>
     <?php include View::path('dashboard/modals/whats-new'); ?>
+    <?php include View::path('dashboard/modals/list'); ?>
 
     <!-- Lucide Icons & Icon Helper -->
     <script src="https://unpkg.com/lucide@latest"></script>

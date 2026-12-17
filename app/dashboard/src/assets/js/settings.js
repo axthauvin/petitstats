@@ -36,6 +36,7 @@ const SettingsPage = {
     const copySnippet = document.getElementById('copyTrackingSnippet');
     if (copySnippet) copySnippet.addEventListener('click', () => ClipboardHelper.copy(document.getElementById('trackingSnippet').value, copySnippet));
     document.querySelectorAll('[data-settings-tab]').forEach((tab) => tab.addEventListener('click', () => this.selectTab(tab.dataset.settingsTab)));
+    this.bindSubTabs();
     const timeFormat = document.getElementById('timeFormatSelect');
     if (timeFormat) {
       timeFormat.value = TimeFormat.get();
@@ -219,6 +220,10 @@ const SettingsPage = {
       App.showUpdateDots(Boolean(data.update_available));
       this.latestVersion = data.update_available ? data.latest.version : null;
       const install = document.getElementById('updateInstall'); install.hidden = !this.latestVersion;
+      // The card says at a glance whether there is something to install.
+      document.getElementById('updatesCard')?.classList.toggle('is-available', Boolean(this.latestVersion));
+      const badge = document.getElementById('updateBadge');
+      if (badge) badge.textContent = this.latestVersion ? 'New version available' : (isAdmin ? 'You are up to date' : 'Installed version');
       if (this.latestVersion) install.textContent = `Install ${this.latestVersion}`;
       // The last update from the dashboard, and the version a rollback would bring back.
       const last = data.install || {};
@@ -285,6 +290,38 @@ const SettingsPage = {
       status.className = 'settings-feedback settings-success'; status.textContent = `Petitstats ${version} is back. Reloading the page…`;
       setTimeout(() => window.location.reload(), 1500);
     } catch (e) { status.className = 'settings-feedback settings-error'; status.textContent = e.message; rollback.disabled = false; }
+  },
+
+  /**
+   * Inside a section, one card at a time behind sub-tabs named after the cards.
+   * Cards the page hides (admin only, unavailable features) get no sub-tab.
+   */
+  bindSubTabs() {
+    document.querySelectorAll('[data-settings-panel]').forEach((panel) => {
+      const cards = [...panel.querySelectorAll(':scope > .settings-card')];
+      if (cards.length < 2) return;
+      const bar = document.createElement('div');
+      bar.className = 'chart-metric-toggles settings-subtabs';
+      bar.setAttribute('role', 'tablist');
+      panel.prepend(bar);
+      const render = () => {
+        const visible = cards.filter((card) => !card.hidden);
+        if (!visible.includes(panel._activeCard)) panel._activeCard = visible[0];
+        // Only when it changes: setting it again would wake the observer below, endlessly.
+        if (bar.hidden !== visible.length < 2) bar.hidden = visible.length < 2;
+        bar.innerHTML = visible.map((card, i) => `<button type="button" role="tab" class="chart-toggle-btn${card === panel._activeCard ? ' active' : ''}" aria-selected="${card === panel._activeCard}" data-subtab="${cards.indexOf(card)}">${card.querySelector('h3')?.textContent || `Part ${i + 1}`}</button>`).join('');
+        cards.forEach((card) => card.classList.toggle('is-subtab-hidden', card !== panel._activeCard));
+      };
+      bar.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-subtab]');
+        if (!button) return;
+        panel._activeCard = cards[Number(button.dataset.subtab)];
+        render();
+      });
+      // Cards are shown or hidden as the settings load: the sub-tabs follow.
+      new MutationObserver(render).observe(panel, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      render();
+    });
   },
 
   selectTab(name) {

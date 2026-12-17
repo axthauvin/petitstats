@@ -186,12 +186,16 @@ test('selected events are pinned on top, even beyond the row limit or the search
   assert.match(getEl('eventsBreakdownFooter').textContent, /^1 selected · showing 10 of 11 other events$/);
 });
 
-test('selected events never share a color, even when far apart in the ranking', () => {
+test('an event keeps the color of its name, whatever is selected or ranked first', () => {
   const { EventsPage } = loadEvents();
   EventsPage.types = Array.from({ length: 40 }, (_, i) => ({ name: `event_${i}`, count: 100 - i }));
-  assert.equal(EventsPage.colorFor('event_20'), EventsPage.colorFor('event_30'), 'the palette cycles every 10 events');
+  const before = EventsPage.colorFor('event_20');
+  assert.ok(EventsPage.PALETTE.includes(before), 'a color of the palette');
   EventsPage.selected = new Set(['event_30', 'event_20']);
-  assert.notEqual(EventsPage.colorFor('event_20'), EventsPage.colorFor('event_30'));
+  EventsPage.types.reverse();
+  assert.equal(EventsPage.colorFor('event_20'), before, 'the color depends on the name only, not on the selection or the ranking');
+  const colors = new Set(EventsPage.types.map((type) => EventsPage.colorFor(type.name)));
+  assert.ok(colors.size > 5, 'names spread over the palette');
 });
 
 test('events timeline does not use inline padding styles', () => {

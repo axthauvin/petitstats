@@ -1208,17 +1208,17 @@ const SessionsPage = {
    * One step of a visit, laid out like the Events stream: its number on a rail, its icon,
    * name and page, the time on the right, then what came with it and its properties.
    */
-  stepMarkup({ kind, number, title, subtitle = "", amount = "", time = "", timeTitle = "", meta = [], properties = [] }) {
+  stepMarkup({ kind, number, verb = "", title, subtitle = "", amount = "", time = "", timeTitle = "", meta = [], properties = [] }) {
     const id = `stepProps_${kind}_${number}_${Math.random().toString(36).slice(2, 8)}`;
     const toggle = properties.length
-      ? `<button type="button" class="btn-step-props active" aria-expanded="true" aria-controls="${id}" onclick="SessionsPage.toggleStepProps(this)">
+      ? `<button type="button" class="btn-step-props" aria-expanded="false" aria-controls="${id}" onclick="SessionsPage.toggleStepProps(this)">
           <span class="props-text">Properties (${properties.length})</span>
           <span class="props-chevron">${Icons.get("chevron-down", { size: 12 })}</span>
         </button>`
       : "";
     const metaRow = meta.length || toggle ? `<div class="journey-step-meta-row">${meta.join("")}${toggle}</div>` : "";
     const table = properties.length
-      ? `<div class="step-props-card" id="${id}"><div class="props-table">${properties.map(([key, value]) => `
+      ? `<div class="step-props-card" id="${id}" hidden><div class="props-table">${properties.map(([key, value]) => `
           <div class="props-row"><span class="props-key font-mono">${this.escapeHtml(key)}</span><span class="props-val font-mono">${this.escapeHtml(value)}</span></div>`).join("")}
         </div></div>`
       : "";
@@ -1231,7 +1231,7 @@ const SessionsPage = {
         <div class="journey-step-content">
           <div class="journey-step-top">
             <div class="journey-step-title-wrap">
-              <span class="journey-step-path">${title}</span>
+              ${verb ? `<span class="journey-step-verb">${verb}</span>` : ""}<span class="journey-step-path">${title}</span>
               ${amount ? `<span class="journey-step-amount">${this.escapeHtml(amount)}</span>` : ""}
               ${subtitle ? `<span class="journey-step-subtitle font-mono">${subtitle}</span>` : ""}
             </div>
@@ -1295,6 +1295,7 @@ const SessionsPage = {
     return this.stepMarkup({
       kind: isPageview ? "pageview" : isPurchase ? "purchase" : "event",
       number,
+      verb: isPageview ? "Viewed page" : isPurchase ? "Paid with" : "Triggered event",
       title,
       subtitle,
       amount: isPurchase ? RevenuePage.money(amount, typeof data.currency === "string" ? data.currency.toUpperCase() : null) : "",

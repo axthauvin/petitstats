@@ -15,6 +15,10 @@ const AcquisitionPage = {
   MIN_CHANGE: 0.1,
 
   init() {
+    document.addEventListener("click", (e) => {
+      const button = e.target.closest?.("[data-view-all]");
+      if (button) this.openList(button.dataset.viewAll);
+    });
     document.getElementById("acquisitionReports")?.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-acq-tab]");
       if (!tab) return;
@@ -24,6 +28,33 @@ const AcquisitionPage = {
   },
 
   esc(v) { const n = document.createElement("span"); n.textContent = v ?? ""; return n.innerHTML; },
+
+  // ── Short lists with a "View all" (shared with the Events and Revenue pages) ──
+
+  /** Full lists behind the "View all" buttons, by id. */
+  lists: {},
+  LIST_LIMIT: 5,
+
+  /**
+   * A card with a title and the first rows of a list; the others open in a window.
+   * `row` turns an item into an <li>.
+   */
+  listCard(id, title, items, row, { empty = '<p class="acq-empty">Nothing stands out for now</p>' } = {}) {
+    this.lists[id] = { title, items, row };
+    const more = items.length - this.LIST_LIMIT;
+    return `
+      <article class="acq-card">
+        <header class="acq-card-head"><h3>${title}</h3></header>
+        ${items.length ? `<ul class="acq-change-list">${items.slice(0, this.LIST_LIMIT).map(row).join("")}</ul>` : empty}
+        ${more > 0 ? `<button type="button" class="acq-view-all" data-view-all="${id}">View all ${items.length.toLocaleString()} ${Icons.get("arrow-right", { size: 13 })}</button>` : ""}
+      </article>`;
+  },
+
+  openList(id) {
+    const list = this.lists[id];
+    if (!list) return;
+    window.App?.openListModal(list.title, `<ul class="acq-change-list">${list.items.map(list.row).join("")}</ul>`);
+  },
 
   async load(range, siteId, customDates) {
     const box = document.getElementById("acquisitionReports");
@@ -87,25 +118,17 @@ const AcquisitionPage = {
     const pages = (this.data.landing_pages || []).filter((r) => Math.max(r.sessions, r.previous_sessions || 0) >= this.MIN_VISITS);
     const moving = (sign) => pages
       .filter((r) => { const c = this.change(r); return c !== null && (sign > 0 ? c >= this.MIN_CHANGE : c <= -this.MIN_CHANGE); })
-      .sort((a, b) => sign * ((b.sessions - b.previous_sessions) - (a.sessions - a.previous_sessions)))
-      .slice(0, 5);
+      .sort((a, b) => sign * ((b.sessions - b.previous_sessions) - (a.sessions - a.previous_sessions)));
     const card = (rows, sign) => {
       const count = rows.length;
       const title = count
         ? `${count} page${count === 1 ? "" : "s"} got ${sign > 0 ? "more" : "fewer"} visitors than ${this.usual()}`
         : `No page got ${sign > 0 ? "more" : "fewer"} visitors than ${this.usual()}`;
-      return `
-        <article class="acq-card">
-          <header class="acq-card-head">
-            <span class="acq-card-icon ${sign > 0 ? "is-up" : "is-down"}">${Icons.get(sign > 0 ? "arrow-up" : "arrow-down", { size: 16 })}</span>
-            <h3>${title}</h3>
-          </header>
-          ${count ? `<ul class="acq-change-list">${rows.map((r) => `
-            <li>
-              <span class="acq-page" title="${this.esc(r.name)}">${this.esc(r.name)}</span>
-              <span class="acq-figures"><span class="acq-muted">${(r.previous_sessions || 0).toLocaleString()} → ${r.sessions.toLocaleString()}</span>${this.changeLabel(r)}</span>
-            </li>`).join("")}</ul>` : ""}
-        </article>`;
+      return this.listCard(sign > 0 ? "acq-rising" : "acq-falling", title, rows, (r) => `
+        <li>
+          <span class="acq-page" title="${this.esc(r.name)}">${this.esc(r.name)}</span>
+          <span class="acq-figures"><span class="acq-muted">${(r.previous_sessions || 0).toLocaleString()} → ${r.sessions.toLocaleString()}</span>${this.changeLabel(r)}</span>
+        </li>`);
     };
     return `
       <section class="acquisition-section">

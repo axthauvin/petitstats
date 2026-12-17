@@ -38,19 +38,36 @@
 .acq-section-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
 .acq-section-row .acq-section-title { margin:0; }
 .acq-tabs .chart-toggle-btn { height:26px; font-size:12px; }
-.acq-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+/* Side by side cards share their height; "View all" sits at the bottom of each. */
+.acq-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:stretch; }
+.acq-two > .acq-card { display:flex; flex-direction:column; }
+.acq-view-all { display:inline-flex; align-items:center; gap:6px; align-self:flex-start; margin-top:auto; padding:12px 0 0; border:0; background:none; color:var(--text-secondary); font:inherit; font-size:13px; font-weight:550; cursor:pointer; }
+.acq-view-all:hover { color:var(--text-primary); }
+.acq-view-all svg { transition:transform .15s ease; }
+.acq-view-all:hover svg { transform:translateX(2px); }
+.acq-change-list + .acq-view-all { border-top:1px solid var(--border-light); width:100%; }
+
+/* The "View all" window: the whole list, scrolling inside it */
+.list-modal-dialog { max-width:560px; }
+.list-modal-body { max-height:min(70vh, 640px); overflow-y:auto; padding-top:4px; }
+.list-modal-body .acq-change-list { margin:0; }
 .acq-card { padding:20px; border-radius:var(--radius-lg); background:var(--bg-surface); box-shadow:var(--shadow-card); }
-.acq-card-head { display:flex; align-items:center; gap:12px; }
+.acq-card-head { display:flex; align-items:center; gap:12px; margin-bottom:4px; }
 .acq-card-head h3 { margin:0; color:var(--text-primary); font-size:15px; font-weight:600; line-height:1.35; }
 .acq-card-icon { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:34px; height:34px; border-radius:50%; }
 .acq-card-icon.is-up { background:#dcf7ea; color:#047857; }
 .acq-card-icon.is-down { background:#fde4e4; color:#c0362c; }
-.acq-change-list { display:flex; flex-direction:column; gap:6px; margin:16px 0 0; padding:0; list-style:none; }
-.acq-change-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:10px; background:var(--bg-subtle); font-size:13.5px; }
-.acq-change-list li.is-clickable { cursor:pointer; transition:var(--transition); }
-.acq-change-list li.is-clickable:hover { background:var(--bg-sunken); }
-.acq-change-list li.is-selected { box-shadow:inset 0 0 0 1.5px var(--ink); }
-.acq-page { min-width:0; overflow:hidden; color:var(--text-primary); font-family:var(--font-mono); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+/* Plain rows, like the tables of the page */
+.acq-change-list { display:flex; flex-direction:column; margin:8px 0 0; padding:0; list-style:none; }
+.acq-change-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--border-light); font-size:13.5px; }
+.acq-change-list li:first-child { border-top:0; }
+.acq-change-list li.is-clickable { margin:0 -10px; padding:11px 10px; border-radius:9px; cursor:pointer; transition:var(--transition); }
+.acq-change-list li.is-clickable:hover { background:var(--bg-subtle); }
+/* Selected: a light blue tile with a fine ring all around */
+.acq-change-list li.is-selected { background:var(--primary-subtle); box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.35); }
+.acq-change-list li.is-selected, .acq-change-list li.is-selected + li { border-top-color:transparent; }
+.acq-change-list li.is-selected .acq-page { color:#1d4ed8; }
+.acq-page { min-width:0; overflow:hidden; color:var(--text-primary); font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
 .acq-figures { display:inline-flex; align-items:center; gap:12px; flex-shrink:0; }
 .acq-change { color:var(--text-muted); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .acq-change.is-up { color:#0f8a4f; }
@@ -65,7 +82,7 @@
 .acq-table th:first-child, .acq-table td:first-child { text-align:left; }
 .acq-table th + th, .acq-table td + td { padding-left:20px; }
 .acq-name { max-width:0; width:45%; overflow:hidden; color:var(--text-primary); font-weight:500; text-overflow:ellipsis; }
-.acq-name.is-mono { font-family:var(--font-mono); font-size:13px; font-weight:400; }
+.acq-name.is-mono { font-weight:500; }
 .acq-empty { padding:22px 0; color:var(--text-muted); font-size:13px; text-align:center !important; }
 .acq-note { margin:10px 2px 0; color:var(--text-muted); font-size:12.5px; }
 .acq-note code, .acq-empty code { padding:1px 5px; border-radius:5px; background:var(--bg-sunken); font-family:var(--font-mono); font-size:12px; }
@@ -74,3 +91,15 @@
   .acq-two { grid-template-columns:1fr; }
   .acq-table th:nth-child(n+4), .acq-table td:nth-child(n+4) { display:none; }
 }
+
+/* Empty states: a small drawing above the message, everywhere a list or table is empty. */
+.acq-empty, .empty-state { color: var(--text-muted); }
+.acq-empty::before, td.empty-state::before, div.empty-state::before {
+    content: "";
+    display: block;
+    width: 88px;
+    height: 64px;
+    margin: 6px auto 10px;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='64' viewBox='0 0 88 64' fill='none'><rect x='4' y='8' width='64' height='44' rx='10' fill='%23f3f4f6' stroke='%23e6e8ec'/><path d='M14 40l10-8 9 5 11-12 10 7' stroke='%23c3cad5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='1 5'/><rect x='14' y='16' width='20' height='4' rx='2' fill='%23dfe3e9'/><circle cx='62' cy='42' r='11' fill='white' stroke='%239aa2b1' stroke-width='2.5'/><path d='M70 50l8 8' stroke='%239aa2b1' stroke-width='3' stroke-linecap='round'/><circle cx='62' cy='42' r='4' fill='%23e6efff'/></svg>") center / contain no-repeat;
+}
+.acq-card .acq-empty { margin: auto 0; padding: 28px 0 20px; text-align: center; }

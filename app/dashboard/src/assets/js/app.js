@@ -9,7 +9,6 @@ const App = {
   currentRange: "7d",
   customDates: null,
   currentSiteId: null,
-  refreshInterval: null,
   // Live demo: anonymous, read-only access pinned to one public website.
   isGuest: window.PETITSTATS_GUEST === true,
   guestSiteId: window.PETITSTATS_PUBLIC_SITE || null,
@@ -77,15 +76,8 @@ const App = {
     window.addEventListener("hashchange", () => this.handleRoute());
     window.addEventListener("popstate", () => this.handleRoute());
     this.handleRoute();
-
-    // Auto-refresh every 30 seconds for live visitors
-    this.refreshInterval = setInterval(() => {
-      // Settings contains editable forms. Reloading it here would replace values
-      // the user may still be entering, notably the database connector fields.
-      if (this.currentPage !== "settings") {
-        this.refreshCurrentPage(true);
-      }
-    }, 30000);
+    // No automatic refresh: it reloaded the page under the reader (open tooltips, filters,
+    // scroll). The refresh button and changing page or period load fresh data.
   },
 
   bindNavigation() {
@@ -473,6 +465,15 @@ const App = {
     });
   },
 
+  /** Opens the list window with a title and its rows (HTML), for a list shortened on the page. */
+  openListModal(title, html) {
+    const modal = document.getElementById("listModal");
+    if (!modal) return;
+    document.getElementById("listModalTitle").textContent = title;
+    document.getElementById("listModalBody").innerHTML = html;
+    modal.classList.add("active");
+  },
+
   selectSiteAndOpen(siteId) {
     if (!siteId) return;
     this.currentSiteId = siteId;
@@ -737,23 +738,31 @@ const App = {
   },
 
   refreshCurrentPage(silent = false) {
-    if (this.currentPage === "websites") {
-      WebsitesPage.load();
-    } else if (this.currentPage === "overview") {
-      OverviewPage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "acquisition") {
-      AcquisitionPage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "events") {
-      EventsPage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "sessions") {
-      SessionsPage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "funnels") {
-      FunnelsPage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "revenue") {
-      RevenuePage.load(this.currentRange, this.currentSiteId, this.customDates);
-    } else if (this.currentPage === "settings") {
-      SettingsPage.load();
-    }
+    const page = this.currentPage;
+    const args = [this.currentRange, this.currentSiteId, this.customDates];
+    const loaders = {
+      websites: () => WebsitesPage.load(),
+      overview: () => OverviewPage.load(...args),
+      acquisition: () => AcquisitionPage.load(...args),
+      events: () => EventsPage.load(...args),
+      sessions: () => SessionsPage.load(...args),
+      funnels: () => FunnelsPage.load(...args),
+      revenue: () => RevenuePage.load(...args),
+      settings: () => SettingsPage.load(),
+    };
+    if (!loaders[page]) return;
+    // Skeletons stand in for the figures while a page loads what it has not shown yet (another
+    // website, period or page); the refresh button updates them in place.
+    const key = JSON.stringify([page, ...args]);
+    const view = document.getElementById(`page-${page}`);
+    const skeleton = !silent && this.shownKeys?.[page] !== key && view;
+    const token = (this.skeletonToken = (this.skeletonToken || 0) + 1);
+    if (skeleton) view.classList.add("is-skeleton");
+    Promise.resolve(loaders[page]()).catch(() => {}).finally(() => {
+      if (token !== this.skeletonToken && this.currentPage === page) return;
+      view?.classList.remove("is-skeleton");
+      (this.shownKeys ||= {})[page] = key;
+    });
   },
 
   returnToWebsites() {
@@ -788,15 +797,7 @@ const App = {
       if (container) {
         container.classList.add("is-loading");
       }
-      // If query takes longer than 180ms, reveal the floating banner
-      clearTimeout(this._loadingBannerTimer);
-      this._loadingBannerTimer = setTimeout(() => {
-        if (bar && bar.classList.contains("active") && banner) {
-          banner.style.display = "inline-flex";
-          const bannerText = banner.querySelector("span");
-          if (bannerText) bannerText.textContent = message;
-        }
-      }, 180);
+      // The bar at the top and the page's skeletons say it loads: no floating banner.
     } else {
       clearTimeout(this._loadingBannerTimer);
       if (banner) {

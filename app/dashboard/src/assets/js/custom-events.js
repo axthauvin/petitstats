@@ -19,7 +19,8 @@ const EventsPage = {
   requestId: 0,
   // How many series the chart plots when no event is selected.
   TOP_SERIES: 8,
-  PALETTE: ["#f59e0b", "#2563eb", "#8b5cf6", "#10b981", "#ef4444", "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#6366f1"],
+  // Twelve hues far enough apart to tell lines apart.
+  PALETTE: ["#f59e0b", "#2563eb", "#8b5cf6", "#10b981", "#ef4444", "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#0d9488", "#64748b", "#ca8a04"],
 
   // ── Init ────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,13 @@ const EventsPage = {
     body?.addEventListener("click", (event) => {
       const row = event.target.closest?.("tr[data-event]");
       if (row) this.toggleEvent(row.dataset.event);
+    });
+    // Rows of the "View all" window select their event as well, and close it.
+    document.getElementById("listModalBody")?.addEventListener("click", (event) => {
+      const row = event.target.closest?.("[data-trend-event]");
+      if (!row) return;
+      document.getElementById("listModal")?.classList.remove("active");
+      this.toggleEvent(row.dataset.trendEvent);
     });
     const trends = document.getElementById("eventsTrends");
     trends?.addEventListener("click", (event) => {
@@ -143,11 +151,23 @@ const EventsPage = {
     return `${names[0]} + ${names.length - 1} more`;
   },
 
-  /** Selected events get distinct colors in selection order; otherwise colors follow the ranking. */
+  /**
+   * The color of an event comes from its name (a hash of it), so it stays the same in the
+   * table, on the chart and from one visit to the next, whatever is selected or ranked first.
+   */
   colorFor(name) {
-    const selectedIndex = [...this.selected].indexOf(name);
-    const index = selectedIndex >= 0 ? selectedIndex : this.types.findIndex((type) => type.name === name);
-    return this.PALETTE[(index < 0 ? 0 : index) % this.PALETTE.length];
+    let hash = 2166136261;
+    for (const char of String(name)) {
+      hash ^= char.codePointAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    // Mixed once more, so that close names ("signup", "signups") land far apart in the palette.
+    hash ^= hash >>> 16;
+    hash = Math.imul(hash, 0x85ebca6b);
+    hash ^= hash >>> 13;
+    hash = Math.imul(hash, 0xc2b2ae35);
+    hash ^= hash >>> 16;
+    return this.PALETTE[(hash >>> 0) % this.PALETTE.length];
   },
 
   // ── Data loading ─────────────────────────────────────────────────────────
@@ -225,24 +245,16 @@ const EventsPage = {
     const ratio = (t) => (t.previous_count ? (t.count - t.previous_count) / t.previous_count : Infinity);
     const moving = (sign) => types
       .filter((t) => (sign > 0 ? ratio(t) >= 0.1 : ratio(t) <= -0.1))
-      .sort((a, b) => sign * ((b.count - b.previous_count) - (a.count - a.previous_count)))
-      .slice(0, 5);
+      .sort((a, b) => sign * ((b.count - b.previous_count) - (a.count - a.previous_count)));
     const card = (rows, sign) => {
       const title = rows.length
         ? `${rows.length} event${rows.length === 1 ? "" : "s"} happened ${sign > 0 ? "more" : "less"} than ${this.usual()}`
         : `No event happened ${sign > 0 ? "more" : "less"} than ${this.usual()}`;
-      return `
-        <article class="acq-card">
-          <header class="acq-card-head">
-            <span class="acq-card-icon ${sign > 0 ? "is-up" : "is-down"}">${Icons.get(sign > 0 ? "arrow-up" : "arrow-down", { size: 16 })}</span>
-            <h3>${title}</h3>
-          </header>
-          ${rows.length ? `<ul class="acq-change-list">${rows.map((t) => `
-            <li class="is-clickable${this.selected.has(t.name) ? " is-selected" : ""}" data-trend-event="${this.esc(t.name)}" role="button" tabindex="0" title="See only ${this.esc(t.name)}">
-              <span class="acq-page">${this.esc(t.name)}</span>
-              <span class="acq-figures"><span class="acq-muted">${t.previous_count.toLocaleString()} → ${t.count.toLocaleString()}</span>${this.deltaBadge(t.count, t.previous_count)}</span>
-            </li>`).join("")}</ul>` : ""}
-        </article>`;
+      return AcquisitionPage.listCard(sign > 0 ? "events-rising" : "events-falling", title, rows, (t) => `
+        <li class="is-clickable${this.selected.has(t.name) ? " is-selected" : ""}" data-trend-event="${this.esc(t.name)}" role="button" tabindex="0" title="See only ${this.esc(t.name)}">
+          <span class="acq-page">${this.esc(t.name)}</span>
+          <span class="acq-figures"><span class="acq-muted">${t.previous_count.toLocaleString()} → ${t.count.toLocaleString()}</span>${this.deltaBadge(t.count, t.previous_count)}</span>
+        </li>`);
     };
     box.innerHTML = `
       <h2 class="acq-section-title">Compared with ${this.usual()}</h2>

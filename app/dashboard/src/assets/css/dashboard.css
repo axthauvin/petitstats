@@ -3835,9 +3835,11 @@ pre, .json-box, .code-box {
     font-size: 12.5px;
     font-weight: 500;
 }
+/* The figure, then its change below it, as on the Overview cards. */
 .event-insight-metric {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 8px;
     min-width: 0;
 }
@@ -3921,9 +3923,11 @@ pre, .json-box, .code-box {
 .events-breakdown-table th.share { width: 26%; }
 .events-breakdown-row { cursor: pointer; transition: var(--transition); }
 .events-breakdown-row:focus-visible { outline: 2px solid #60a5fa; outline-offset: -2px; }
-.data-table tbody tr.events-breakdown-row.is-selected { background: #eff6ff; }
+.data-table tbody tr.events-breakdown-row.is-selected td { background: var(--primary-subtle); box-shadow: inset 0 1.5px 0 rgba(37, 99, 235, 0.3), inset 0 -1.5px 0 rgba(37, 99, 235, 0.3); }
+.data-table tbody tr.events-breakdown-row.is-selected td:first-child { border-radius: 10px 0 0 10px; box-shadow: inset 1.5px 1.5px 0 rgba(37, 99, 235, 0.3), inset 0 -1.5px 0 rgba(37, 99, 235, 0.3); }
+.data-table tbody tr.events-breakdown-row.is-selected td:last-child { border-radius: 0 10px 10px 0; box-shadow: inset -1.5px 1.5px 0 rgba(37, 99, 235, 0.3), inset 0 -1.5px 0 rgba(37, 99, 235, 0.3); }
 .events-breakdown-row.is-selected .events-breakdown-name { font-weight: 700; }
-.data-table tbody tr.events-breakdown-row.is-last-pinned td { border-bottom: 2px solid #bfdbfe; }
+
 .events-breakdown-row.is-dimmed { opacity: 0.55; }
 .events-breakdown-row.is-dimmed:hover { opacity: 1; }
 .events-breakdown-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
@@ -4217,15 +4221,60 @@ pre, .json-box, .code-box {
     to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Subtle opacity and disable interaction while querying data */
-#overviewDataContainer.is-loading,
-#eventsDataContainer.is-loading,
-#sessionsDataContainer.is-loading,
-.websites-grid.is-loading {
-    opacity: 0.55;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-    filter: grayscale(10%);
+/*
+ * Skeletons while a page loads what it has not shown yet: figures become grey bars
+ * and lists grey rows. Nothing is dimmed or filtered: a filter on the page changes
+ * how its text is drawn, and every word looked bold while it loaded.
+ */
+@keyframes skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+.page-view.is-skeleton :is(.umami-stat-value, .umami-stat-delta, .chart-legend-value, .event-insight-value, .kpi-number, #sessionsTotalCount) {
+    color: transparent !important;
+    border-radius: 7px;
+    background: #e9ecf0;
+    box-shadow: none;
+    animation: skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+.page-view.is-skeleton :is(.umami-stat-value, .chart-legend-value, .event-insight-value) { min-width: 3.2em; }
+.page-view.is-skeleton :is(.umami-stat-value, .chart-legend-value, .event-insight-value) * { visibility: hidden; }
+.page-view.is-skeleton .event-insight-metric > :not(.event-insight-value) { visibility: hidden; }
+
+/* Charts and lists: their content is hidden behind grey blocks and rows. */
+.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) {
+    position: relative;
+    min-height: 220px;
+}
+
+.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) > * {
+    visibility: hidden;
+}
+
+.page-view.is-skeleton :is(.clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    background: repeating-linear-gradient(to bottom, #e9ecf0 0, #e9ecf0 36px, transparent 36px, transparent 48px);
+    animation: skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+.page-view.is-skeleton .canvas-wrapper::after {
+    content: "";
+    position: absolute;
+    inset: 12px 0 0;
+    border-radius: 12px;
+    background:
+        linear-gradient(to top, #e9ecf0 0, #e9ecf0 1px, transparent 1px) bottom / 100% 25% repeat-y,
+        linear-gradient(180deg, rgba(233, 236, 240, 0.35), #e9ecf0);
+    animation: skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-view.is-skeleton *, .page-view.is-skeleton *::after { animation: none !important; }
 }
 
 /* Spinning refresh button */
@@ -4597,3 +4646,23 @@ html.nav-compact .demo-mode-cta span {
     .websites-table tbody tr:has(td[colspan]) { display: block; }
     .websites-table .site-table-domain, .websites-table .site-table-time { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* A visit's journey is dense: smaller steps so a whole visit fits on screen; properties open on demand. */
+.visit-steps .journey-step-item { gap: 10px; }
+.visit-steps .journey-step-left { width: 24px; }
+.visit-steps .journey-step-circle { width: 24px; height: 24px; }
+.visit-steps .journey-step-circle svg { width: 12px; height: 12px; }
+.visit-steps .journey-step-line { min-height: 10px; margin: 2px 0; }
+.visit-steps .journey-step-content { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; padding-bottom: 8px; }
+.visit-steps .journey-step-top { flex: 1 1 auto; min-width: 0; min-height: 24px; align-items: center; }
+.visit-steps .journey-step-path { font-size: 13px; font-weight: 550; }
+.visit-steps .journey-step-subtitle, .visit-steps .journey-step-time { font-size: 12px; }
+.visit-steps .journey-step-meta-row { order: -1; margin: 0; font-size: 11.5px; }
+.visit-steps .journey-step-top { order: -2; }
+.visit-steps .journey-step-meta-row { order: 0; flex: 0 0 auto; gap: 10px; }
+.visit-steps .journey-step-meta-row .btn-step-props .props-text { font-size: 12px; }
+.visit-steps .step-props-card { flex-basis: 100%; margin-top: 6px; }
+.visit-steps .props-row { padding: 6px 12px; font-size: 12px; }
+.visit-steps .journey-step-amount { font-size: 11.5px; }
+.journey-step-verb { flex-shrink: 0; color: var(--text-muted); font-weight: 400; }
+.visit-steps .journey-step-verb { font-size: 13px; }

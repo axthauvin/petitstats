@@ -335,7 +335,7 @@ const Icons = {
   // DiceBear 10.x Glyphs avatar URL generator (free, public SVG glyphs)
   getDiceBearGlyphUrl(sessionId) {
     const seed = encodeURIComponent(String(sessionId || "session"));
-    return `https://api.dicebear.com/10.x/shadows/svg?seed=${seed}`;
+    return `https://api.dicebear.com/10.x/glyphs/svg?seed=${seed}`;
   },
 
   getAvatarUrl(sessionId) {

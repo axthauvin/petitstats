@@ -221,29 +221,31 @@
         </section>
     </div>
     <div class="settings-panel" id="settingsUpdatesPanel" role="tabpanel" aria-labelledby="settingsUpdatesTab" data-settings-panel="updates" hidden>
-        <section class="settings-card" id="updatesCard">
-            <div class="settings-card-heading">
-                <div>
-                    <h3>Petitstats version</h3>
-                    <p>Your server asks GitHub for the latest release at most twice a day, and only while an administrator uses the dashboard.</p>
+        <section class="settings-card update-card" id="updatesCard">
+            <!-- The versions, as a step from the installed one to the latest -->
+            <div class="update-hero">
+                <span class="update-badge" id="updateBadge">Checking…</span>
+                <div class="update-versions">
+                    <div class="update-version"><span>Installed</span><strong id="updateInstalled">…</strong></div>
+                    <div class="update-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>
+                    <div class="update-version is-latest" id="updateLatestRow" hidden><span>Latest</span><strong id="updateLatest">…</strong></div>
                 </div>
+                <div class="update-actions">
+                    <button type="button" class="btn-primary update-install" id="updateInstall" hidden>Update now</button>
+                    <button type="button" class="btn-outline" id="updateCheckNow" hidden>Check now</button>
+                    <a class="btn-outline" id="updateReleaseLink" href="https://github.com/axthauvin/petitstats/releases" target="_blank" rel="noopener" hidden>Release notes ↗</a>
+                </div>
+                <p class="settings-feedback" id="updateStatus" role="status"></p>
             </div>
-            <dl class="update-versions">
-                <div><dt>Installed</dt><dd id="updateInstalled">…</dd></div>
-                <div id="updateLatestRow" hidden><dt>Latest release</dt><dd id="updateLatest">…</dd></div>
-            </dl>
-            <p class="settings-feedback" id="updateStatus" role="status"></p>
             <ul class="update-problems" id="updateProblems" hidden></ul>
             <div class="update-changelog" id="updateChangelog" hidden>
-                <h4>What's new</h4>
+                <h4>What you get</h4>
                 <div id="updateChangelogList"></div>
             </div>
-            <div class="update-actions">
-                <button type="button" class="btn-primary" id="updateInstall" hidden>Install update</button>
-                <a class="btn-outline" id="updateReleaseLink" href="https://github.com/axthauvin/petitstats/releases" target="_blank" rel="noopener" hidden>Release on GitHub ↗</a>
-                <a class="btn-outline" id="updateManualLink" href="<?= \Petitstats\Http\Docs::url('operations', 'updating-by-hand') ?>" target="_blank" rel="noopener" hidden>How to update by hand ↗</a>
-                <button type="button" class="btn-outline" id="updateCheckNow" hidden>Check now</button>
-                <button type="button" class="btn-outline" id="updateRollback" hidden>Go back to the previous version</button>
+            <div class="update-footer">
+                <p>Your server asks GitHub for new releases at most twice a day, only while an administrator uses the dashboard. Your analytics and settings are never touched by an update, and a backup is taken first.</p>
+                <a class="update-link" id="updateManualLink" href="<?= \Petitstats\Http\Docs::url('operations', 'updating-by-hand') ?>" target="_blank" rel="noopener" hidden>How to update by hand ↗</a>
+                <button type="button" class="update-link" id="updateRollback" hidden>Go back to the previous version</button>
             </div>
         </section>
     </div>

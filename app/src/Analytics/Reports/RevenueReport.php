@@ -51,7 +51,8 @@ final class RevenueReport
                 'previous' => $hasPrevious ? self::totals($previous, (int) ($summary['previous']['visitors'] ?? 0)) : null,
             ],
             'timeseries' => $this->timeseries($current),
-            'breakdowns' => $this->breakdowns($current),
+            'breakdowns' => $this->breakdowns($current) + $this->checkout($current),
+            'customers' => $this->customers($current),
             'latest' => array_map(
                 static fn(array $order): array => [
                     'id' => $order['id'],
@@ -244,6 +245,10 @@ final class RevenueReport
                 'path' => (string) ($data['path'] ?? '/'),
                 'country' => (string) ($data['country'] ?? 'Unknown'),
                 'country_code' => (string) ($data['country_code'] ?? 'UN'),
+                'city' => (string) ($data['city'] ?? ''),
+                'browser' => (string) ($data['browser'] ?? ''),
+                'os' => (string) ($data['os'] ?? ''),
+                'device' => (string) ($data['device'] ?? ''),
                 'session_id' => (string) $row['session_id'],
                 'visitor' => (string) ($row['visitor_id'] ?? $row['session_id']),
             ];
@@ -268,6 +273,117 @@ final class RevenueReport
             'conversion_rate' => $visitors > 0 ? round(min(100, $buyers / $visitors * 100), 2) : 0.0,
             'revenue_per_visitor' => $visitors > 0 ? round($revenue / $visitors, 2) : 0.0,
         ];
+    }
+
+    /**
+     * Where the visitors paid: the page the order was sent from, and the step of the
+     * visit just before it (a page seen or an event), each with its revenue and orders.
+     *
+     * @param list<array{id: int, time: int, path: string, revenue: float, session_id: string}> $orders
+     * @return array{paid_pages: list<array{name: string, revenue: float, orders: int}>, before: list<array{name: string, type: string, revenue: float, orders: int}>}
+     */
+    private function checkout(array $orders): array
+    {
+        $paidPages = [];
+        $before = [];
+        $steps = $this->sessionSteps($orders);
+        foreach ($orders as $order) {
+            $paidPages[$order['path']] ??= ['name' => $order['path'], 'revenue' => 0.0, 'orders' => 0];
+            $paidPages[$order['path']]['revenue'] += $order['revenue'];
+            $paidPages[$order['path']]['orders']++;
+
+            // The step before is the last page or event of the visit sent before the order.
+            $previous = null;
+            foreach ($steps[$order['session_id']] ?? [] as $step) {
+                if ($step['id'] === $order['id'] || ($step['time'] > $order['time'])) {
+                    break;
+                }
+                if (!$step['order']) {
+                    $previous = $step;
+                }
+            }
+            $key = $previous ? $previous['type'] . ':' . $previous['name'] : 'none:';
+            $before[$key] ??= ['name' => $previous['name'] ?? '(none)', 'type' => $previous['type'] ?? 'none', 'revenue' => 0.0, 'orders' => 0];
+            $before[$key]['revenue'] += $order['revenue'];
+            $before[$key]['orders']++;
+        }
+        $sort = static function (array $rows): array {
+            usort($rows, static fn(array $a, array $b): int => $b['revenue'] <=> $a['revenue']);
+            return array_map(static fn(array $row): array => ['revenue' => round($row['revenue'], 2)] + $row, array_slice($rows, 0, 50));
+        };
+        return ['paid_pages' => $sort(array_values($paidPages)), 'before' => $sort(array_values($before))];
+    }
+
+    /**
+     * Pages and events of the visits with an order, oldest first, by visit.
+     *
+     * @param list<array{session_id: string}> $orders
+     * @return array<string, list<array{id: int, time: int, type: string, name: string, order: bool}>>
+     */
+    private function sessionSteps(array $orders): array
+    {
+        if (!$orders) {
+            return [];
+        }
+        $rows = $this->query->periodRows(
+            "SELECT id, session_id, timestamp, action FROM user_activity
+             WHERE " . ReportQuery::NOT_INTERNAL . " AND session_id IN (
+                 SELECT session_id FROM user_activity WHERE timestamp >= :start_date AND timestamp <= :end_date AND json_extract(action, '$.data._ml_revenue') IS NOT NULL
+             )
+             ORDER BY timestamp, id",
+        );
+        $steps = [];
+        foreach ($rows as $row) {
+            $action = json_decode((string) $row['action'], true);
+            $data = is_array($action['data'] ?? null) ? $action['data'] : [];
+            $isPageview = ($action['name'] ?? '') === 'pageview';
+            $steps[(string) $row['session_id']][] = [
+                'id' => (int) $row['id'],
+                'time' => (int) strtotime($row['timestamp'] . ' UTC'),
+                'type' => $isPageview ? 'pageview' : 'event',
+                'name' => $isPageview ? (string) ($data['path'] ?? '/') : (string) ($action['name'] ?? ''),
+                'order' => is_numeric($data['_ml_revenue'] ?? null) && (float) $data['_ml_revenue'] > 0,
+            ];
+        }
+        return $steps;
+    }
+
+    /**
+     * The visitors who paid, most spent first: what they spent, where they came
+     * from (their first paying visit), where they are and on what.
+     *
+     * @param list<array<string, mixed>> $orders
+     * @return list<array<string, mixed>>
+     */
+    private function customers(array $orders): array
+    {
+        $sources = [];
+        foreach ($this->landingData($orders) as $sessionId => $data) {
+            $sources[$sessionId] = TrafficSource::fromData($data);
+        }
+        $customers = [];
+        foreach ($orders as $order) {
+            $visitor = $order['visitor'];
+            $customers[$visitor] ??= [
+                'visitor_id' => $visitor,
+                'revenue' => 0.0,
+                'orders' => 0,
+                'first_session_id' => $order['session_id'],
+                'source' => $sources[$order['session_id']] ?? null,
+            ];
+            $customer = &$customers[$visitor];
+            $customer['revenue'] += $order['revenue'];
+            $customer['orders']++;
+            // The latest order says where they are and on what.
+            $customer['session_id'] = $order['session_id'];
+            $customer['last_order'] = gmdate('Y-m-d H:i:s', $order['time']);
+            foreach (['country', 'country_code', 'city', 'browser', 'os', 'device'] as $field) {
+                $customer[$field] = $order[$field];
+            }
+            unset($customer);
+        }
+        usort($customers, static fn(array $a, array $b): int => $b['revenue'] <=> $a['revenue']);
+        return array_map(static fn(array $row): array => ['revenue' => round($row['revenue'], 2)] + $row, array_slice($customers, 0, 50));
     }
 
     /**

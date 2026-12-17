@@ -1,6 +1,6 @@
 <div class="page-view" id="page-revenue">
   <div class="acquisition-hero">
-    <div><h1>Revenue</h1><p>How much your website earns, and which channels, campaigns and pages bring the money in.</p></div>
+    <div><h1>Revenue</h1><p>How much you earn, where your buyers come from, and where they pay.</p></div>
   </div>
 
   <!-- Shown until the website sends an event with petitstats.revenue() -->
@@ -52,8 +52,12 @@
     <div class="event-insights-strip revenue-kpis" id="revenueKpis" aria-live="polite"></div>
     <p class="revenue-note" id="revenueCurrencyNote" hidden></p>
     <div class="chart-container-card full-width-chart revenue-trend-card">
-      <div class="chart-header">
-        <div><span class="chart-eyebrow">Revenue trend</span></div>
+      <div class="acq-section-row">
+        <h2 class="acq-section-title">Revenue over time</h2>
+        <div class="chart-metric-toggles" id="revenueChartMode">
+          <button type="button" class="chart-toggle-btn active" data-revenue-mode="period">Per day</button>
+          <button type="button" class="chart-toggle-btn" data-revenue-mode="cumulative">Cumulative</button>
+        </div>
       </div>
       <div class="canvas-wrapper">
         <div id="revenueTrendChart" class="chart-canvas"></div>
@@ -61,14 +65,14 @@
       </div>
     </div>
     <div id="revenueReports"></div>
-    <div class="data-table-card revenue-latest-card">
-      <div class="events-card-header"><span class="events-card-title">Latest orders</span></div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead><tr><th>Time</th><th>Event</th><th>Order</th><th>Page</th><th class="num">Amount</th><th class="revenue-actions-col" aria-label="Actions"></th></tr></thead>
-          <tbody id="revenueLatestBody"><tr><td colspan="6" class="empty-state">Loading orders…</td></tr></tbody>
+    <section class="acquisition-section">
+      <h2 class="acq-section-title">Latest orders</h2>
+      <div class="acq-card acq-table-card revenue-latest-card">
+        <table class="acq-table revenue-latest">
+          <thead><tr><th>Time</th><th>Event</th><th>Order</th><th>Page</th><th>Amount</th><th class="revenue-actions-col" aria-label="Actions"></th></tr></thead>
+          <tbody id="revenueLatestBody"><tr><td colspan="6" class="acq-empty">Loading orders…</td></tr></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 </div>

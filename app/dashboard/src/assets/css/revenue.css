@@ -1,4 +1,4 @@
-.revenue-kpis { grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--bg-surface); margin:0 0 14px; }
+.revenue-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); background:var(--bg-surface); margin:0 0 14px; }
 .revenue-kpis .event-insight-value { font-size:24px; }
 .revenue-note { margin:0 0 14px; padding:9px 12px; border:1px solid #fde68a; background:#fffbeb; border-radius:var(--radius-md); color:#92400e; font-size:12.5px; }
 .revenue-trend-card { margin-bottom:26px; }
@@ -59,3 +59,33 @@
 .visit-step-amount { padding:1px 8px; border-radius:var(--radius-full); background:#d1fae5; color:#065f46; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
 .revenue-latest-card tbody tr { cursor:pointer; }
 .revenue-latest-card tbody tr:hover td { background:#f8fafc; }
+
+/* ── Where buyers come from, where they paid, who they are ──────────────── */
+.revenue-trend-card .acq-section-row { margin-bottom: 6px; }
+.acq-card-icon.is-before { background: #efeaff; color: #7c5cf6; }
+.revenue-step { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.revenue-step svg { flex-shrink: 0; }
+.revenue-who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.revenue-who svg, .revenue-who img { flex-shrink: 0; }
+.revenue-who .revenue-avatar { width: 30px; height: 30px; }
+.revenue-favicon { width: 14px; height: 14px; border-radius: 3px; }
+.revenue-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.revenue-tech { display: inline-flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 12.5px; }
+.revenue-customers th:nth-child(n+4), .revenue-customers td:nth-child(n+4) { text-align: left; }
+.revenue-customers td:first-child { color: var(--text-primary); font-weight: 500; }
+.revenue-customer { cursor: pointer; }
+.revenue-customer:hover td { background: var(--bg-subtle); }
+@media (max-width: 800px) {
+  .revenue-customers th:nth-child(n+5), .revenue-customers td:nth-child(n+5) { display: none; }
+}
+.revenue-share { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
+.revenue-share-bar { width: 120px; height: 6px; border-radius: 999px; background: var(--bg-sunken); overflow: hidden; }
+.revenue-share-bar i { display: block; height: 100%; border-radius: inherit; background: #10b981; }
+.revenue-share .acq-muted { min-width: 36px; text-align: right; }
+@media (max-width: 800px) { .revenue-share-bar { display: none; } }
+.acq-table-card { overflow-x: auto; }
+.revenue-latest th:nth-child(-n+4), .revenue-latest td:nth-child(-n+4) { text-align: left; }
+.revenue-latest td:first-child { color: var(--text-secondary); }
+.revenue-latest tbody tr { cursor: pointer; }
+.revenue-latest tbody tr:hover td { background: var(--bg-subtle); }
+.revenue-latest .revenue-actions-col, .revenue-latest td:last-child { width: 44px; }

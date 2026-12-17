@@ -51,7 +51,7 @@
 .pill-action-btn:hover { background: #fff; border-color: var(--border); color: var(--primary); }
 .pill-filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pill-filter-btn.active:hover { background: var(--primary-hover); color: #fff; }
-.clean-pill-row.is-filtered { border-color: #c7d2fe; box-shadow: inset 3px 0 0 var(--primary); }
+.clean-pill-row.is-filtered { border-color: rgba(37, 99, 235, 0.4); background: var(--primary-subtle); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08); }
 .clean-pill-row.is-filtered .pill-progress-bg { background: #e0e7ff; }
 @media (hover: none) { .clean-pill-row.is-filterable .pill-actions { max-width: 64px; opacity: 1; } }
 
