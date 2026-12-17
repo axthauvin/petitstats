@@ -580,6 +580,14 @@ const Icons = {
   },
 
   // Devices
+  /** The icon of a step of a visit: a page seen (eye), an event (lightning) or a purchase (card). */
+  stepIcon(kind, size = 15) {
+    if (kind === "pageview") return this.get("eye", { size, color: "#2f6fe8" });
+    if (kind === "purchase") return this.get("credit-card", { size, color: "#059669" });
+    if (kind === "arrival") return this.get("log-in", { size, color: "#7c5cf6" });
+    return this.get("zap", { size, color: "#d97706" });
+  },
+
   /** A small coloured drawing of the device, for the visitor's profile. */
   getDeviceArt(device, size = 18) {
     const d = (device || "").toLowerCase();

@@ -3408,129 +3408,31 @@ pre, .json-box, .code-box {
     font-size: 11.5px;
 }
 
-/* The log: one sentence per step, an icon on the left and the time on the right. */
-.visit-steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* Pages of the visit open on the website. */
+.visit-step-link {
+    color: inherit;
+    text-decoration: none;
 }
 
-.visit-step {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0 6px;
-    min-height: 46px;
-    padding: 6px 12px 6px 6px;
-    border-radius: 11px;
-    font-size: 13.5px;
-    transition: background 0.12s ease;
+.visit-step-link:hover,
+.visit-step-link:focus-visible {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
-.visit-step:hover {
-    background: var(--bg-subtle);
-}
+.visit-head + .visit-steps { padding-top: 12px; }
+.visit-steps > .journey-step-item:last-child .journey-step-line { visibility: hidden; }
+.visit-steps > .journey-step-item:last-child .journey-step-content { padding-bottom: 4px; }
 
-.visit-step-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    color: var(--text-secondary);
-}
-
-.visit-step.is-event .visit-step-icon { color: #b26b00; }
-.visit-step.is-arrival .visit-step-icon { color: var(--primary); }
-
-.visit-step-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
-    min-width: 0;
-}
-
-.visit-step-sentence {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 7px;
-    min-width: 0;
-    color: var(--text-secondary);
-}
-
-.log-muted { color: var(--text-muted); }
-
-/* A page, an event, a website: in a monospace pill. */
-.log-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    max-width: 100%;
-    min-width: 0;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 7px;
-    background: var(--bg-sunken);
-    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
-    color: var(--text-primary);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.log-pill img { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
-.log-pill svg { flex-shrink: 0; color: var(--text-muted); }
-.log-pill.is-soft { background: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--text-secondary); }
-.log-pill.is-money { background: #d9f6e8; box-shadow: none; color: #047857; font-weight: 600; }
-.log-pill-link { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
-.log-pill-link:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
-
-.visit-step-context {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--text-muted);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* A purchase stands out of the log. */
-.visit-step.is-purchase { background: linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(16, 185, 129, 0.04)); }
-.visit-step.is-purchase .visit-step-icon { color: #059669; }
-.visit-step.is-purchase .visit-step-sentence { color: #047857; font-weight: 550; }
-
-.visit-step-when {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 10px;
-    color: var(--text-primary);
-    font-size: 12.5px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.visit-step-duration {
-    color: var(--text-muted);
-    font-size: 11.5px;
-    font-weight: 400;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-.visit-step:hover .visit-step-duration { opacity: 1; }
-
-.visit-step-props {
-    grid-column: 2 / -1;
-    margin: 4px 0 4px;
-}
-
-.visit-step-props[hidden] {
-    display: none;
-}
+/* Steps of the Events stream and of a visit: what kind of step, by the colour of its number. */
+/* The rail carries the icon of each step, on a tint of its colour. */
+.journey-step-item.is-pageview .journey-step-circle { border-color: transparent; background: #eaf2ff; }
+.journey-step-item.is-event .journey-step-circle { border-color: transparent; background: #fff4e0; }
+.journey-step-item.is-purchase .journey-step-circle { border-color: transparent; background: #dcf7ea; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12); }
+.journey-step-item.is-arrival .journey-step-circle { border-color: transparent; background: #efeaff; }
+.journey-step-amount { padding: 1px 8px; border-radius: var(--radius-full); background: #d9f6e8; color: #047857; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.step-props-card[hidden] { display: none; }
 
 .journey-controls {
     display: flex;

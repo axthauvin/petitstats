@@ -114,15 +114,21 @@ const FunnelsPage = {
   },
   /** Highlights, in the list, the analysis being read in the workspace. */
   observeCards(workspace) {
-    if (!("IntersectionObserver" in window)) return;
-    this.cardObserver = new IntersectionObserver((entries) => {
-      if (this.scrollingTo) return;
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (visible) this.setActive(+visible.target.dataset.analysisId);
-    }, { rootMargin: "-80px 0px -55% 0px" });
-    workspace.querySelectorAll("[data-analysis-id]").forEach((card) => this.cardObserver.observe(card));
+    // The card being read is the last one whose top has passed under the sticky toolbar,
+    // computed on every scroll so that it is right in both directions.
+    this.workspace = workspace;
+    if (this.onCardsScroll) return;
+    this.onCardsScroll = () => {
+      if (this.scrollingTo || window.App?.currentPage !== "funnels" || !this.workspace) return;
+      const toolbar = document.querySelector(".funnel-toolbar");
+      const line = (toolbar ? toolbar.getBoundingClientRect().bottom : 80) + 24;
+      const cards = [...this.workspace.querySelectorAll("[data-analysis-id]")];
+      if (!cards.length) return;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const current = atBottom ? cards.at(-1) : cards.filter((card) => card.getBoundingClientRect().top <= line).at(-1) || cards[0];
+      if (+current.dataset.analysisId !== this.activeId) this.setActive(+current.dataset.analysisId);
+    };
+    window.addEventListener("scroll", () => requestAnimationFrame(this.onCardsScroll), { passive: true });
   },
   setActive(id) {
     this.activeId = id;

@@ -321,15 +321,17 @@ const EventsPage = {
       "referrer",
       "search",
       "hash",
+      "_ml_revenue",
     ]);
 
     const rows = events
       .map((e, idx) => {
         const d = e.data || {};
         const isPv = e.name === "pageview";
-        const iconSvg = isPv
-          ? Icons.get("file-text", { size: 15, color: "#f59e0b" })
-          : Icons.get("zap", { size: 15, color: "#f59e0b" });
+        const amount = Number(d._ml_revenue);
+        const isPurchase = !isPv && amount > 0;
+        const kind = isPv ? "pageview" : isPurchase ? "purchase" : "event";
+        const iconSvg = Icons.stepIcon(kind, 14);
         const title = isPv ? d.path || "/" : e.name;
         const subtitle = isPv ? d.title || "" : d.path || "";
         const shortSession = (e.session_id || "").substring(0, 8);
@@ -376,16 +378,16 @@ const EventsPage = {
           .join("");
 
         return `
-                <div class="journey-step-item">
+                <div class="journey-step-item is-${kind}">
                     <div class="journey-step-left">
-                        <div class="journey-step-circle">${idx + 1}</div>
+                        <div class="journey-step-circle" aria-hidden="true">${iconSvg}</div>
                         <div class="journey-step-line"></div>
                     </div>
                     <div class="journey-step-content">
                         <div class="journey-step-top">
                             <div class="journey-step-title-wrap">
-                                <span class="journey-step-icon">${iconSvg}</span>
                                 <span class="journey-step-path">${this.esc(title)}</span>
+                                ${isPurchase ? `<span class="journey-step-amount">${this.esc(RevenuePage.money(amount, typeof d.currency === "string" ? d.currency.toUpperCase() : null))}</span>` : ""}
                                 ${subtitle ? `<span class="journey-step-subtitle font-mono">${this.esc(subtitle)}</span>` : ""}
                             </div>
                             <span class="journey-step-time" title="${e.timestamp}">${e.time_ago || e.timestamp}</span>

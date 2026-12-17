@@ -107,6 +107,7 @@ function loadEvents() {
       getCountryFlag: () => '',
       getBrowserIcon: () => '',
       getOsIcon: () => '',
+      stepIcon: () => '',
     },
   };
   context.window.document = context.document;
