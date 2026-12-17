@@ -6,8 +6,9 @@ $docsImport = \Petitstats\Http\Docs::url('importing');
 // Services to import from. Logos and brand colours from Simple Icons (simpleicons.org, CC0).
 $importSources = [
     'petitstats' => [
-        'name' => 'Petitstats', 'desc' => 'Archive from another instance', 'ready' => true, 'color' => '#2563eb',
-        'icon' => 'M3 13h4v8H3zm7-6h4v14h-4zm7-4h4v18h-4z',
+        'name' => 'Petitstats', 'desc' => 'Archive from another instance', 'ready' => true, 'color' => '#161b24',
+        // The Petitstats "p": a stem and a donut chart.
+        'icon' => 'M4.25 7.5a2 2 0 0 1 4 0V19a2 2 0 0 1-4 0zM13.25 3.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zm0 3.7a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6z',
     ],
     'umami' => [
         'name' => 'Umami', 'desc' => 'ZIP export of a website', 'ready' => true, 'color' => '#000000',
