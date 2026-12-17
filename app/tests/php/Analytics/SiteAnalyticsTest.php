@@ -190,7 +190,7 @@ final class SiteAnalyticsTest extends TestCase
 
         $referrers = $this->analytics('7d')->topReferrers();
 
-        $this->assertSame(['google' => 160, 'news.ycombinator.com' => 1], array_column($referrers, 'visits', 'id'));
+        $this->assertSame(['google' => 160, 'hacker-news' => 1], array_column($referrers, 'visits', 'id'));
         $this->assertSame([99.4, 0.6], array_column($referrers, 'percentage'));
     }
 
@@ -211,7 +211,7 @@ final class SiteAnalyticsTest extends TestCase
         $this->assertSame(2, $sessions(['chatgpt']));
         $this->assertSame(1, $sessions(['newsletter']));
         $this->assertSame(2, $sessions(['direct']));
-        $this->assertSame(3, $sessions(['google', 'news.ycombinator.com']));
+        $this->assertSame(3, $sessions(['google', 'hacker-news']));
         $this->assertSame(0, $sessions(['bing']));
     }
 
@@ -246,6 +246,22 @@ final class SiteAnalyticsTest extends TestCase
         $this->assertSame(1, $sources['Google']);
     }
 
+    public function testAUtmSourceWrittenAsAWordNamesTheSiteItStandsFor(): void
+    {
+        $this->record('tiktok', 'v1', 'pageview', ['path' => '/', 'utm_source' => 'tiktok'], 3600);
+        $this->record('fb', 'v2', 'pageview', ['path' => '/', 'utm_source' => 'fb'], 3500);
+        $this->record('facebook', 'v3', 'pageview', ['path' => '/', 'referrer' => 'https://l.facebook.com/'], 3400);
+        $this->record('newsletter', 'v4', 'pageview', ['path' => '/', 'utm_source' => 'newsletter'], 3300);
+
+        $referrers = array_column($this->analytics('7d')->topReferrers(), null, 'id');
+
+        $this->assertSame(['TikTok', 'tiktok.com', 'https://www.tiktok.com'], [$referrers['tiktok']['name'], $referrers['tiktok']['domain'], $referrers['tiktok']['url']]);
+        $this->assertSame(2, $referrers['facebook']['visits']);
+        // A word that names no known site keeps its name, without a link.
+        $this->assertSame('newsletter', $referrers['newsletter']['name']);
+        $this->assertNull($referrers['newsletter']['url']);
+    }
+
     public function testAcquisitionComparesWithThePreviousPeriodAndAddsTheMoney(): void
     {
         // This week: two visits from Google, one of them buying twice; last week: one from Google, two from GitHub.
@@ -261,8 +277,8 @@ final class SiteAnalyticsTest extends TestCase
 
         $this->assertEquals(['sessions' => 2, 'previous_sessions' => 1, 'revenue' => 42.5, 'orders' => 2, 'paying_sessions' => 1], array_intersect_key($sources['Google'], array_flip(['sessions', 'previous_sessions', 'revenue', 'orders', 'paying_sessions'])));
         // A source of the previous period only is still listed, to show that it faded.
-        $this->assertSame(0, $sources['github.com']['sessions']);
-        $this->assertSame(2, $sources['github.com']['previous_sessions']);
+        $this->assertSame(0, $sources['GitHub']['sessions']);
+        $this->assertSame(2, $sources['GitHub']['previous_sessions']);
         $this->assertNull($this->analytics('all')->acquisition()['sources'][0]['previous_sessions']);
     }
 

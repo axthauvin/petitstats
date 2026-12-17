@@ -551,8 +551,11 @@ const OverviewPage = {
         const label = r.name || domain;
         const pct = r.percentage || 0;
 
+        // A UTM source written as a word (utm_source=newsletter) has no website, so no favicon.
         const iconHtml = isDirect
           ? `<span class="pill-icon-direct">${Icons.get("compass", { size: 15, color: "#64748b" })}</span>`
+          : !r.url
+          ? `<span class="pill-icon-direct">${Icons.get("link", { size: 14, color: "#64748b" })}</span>`
           : `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32" 
                         class="pill-favicon" 
                         alt="" 
