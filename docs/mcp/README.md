@@ -55,7 +55,7 @@ Some versions of Antigravity do not finish signing in. Use an [access token](#ac
 
 ## What assistants can see
 
-Assistants read the same reports as the dashboard, such as visitors, pages, referrers, events, funnels, journeys, countries, devices and blocked bots, for any period, with the notes pinned to the traffic chart. They can also read individual visits, as on the Sessions page: the pages viewed and events triggered, with the country and device. Visits stay anonymous: assistants never see an IP address, and a visitor's code changes every month.
+Assistants read the same reports as the dashboard, such as visitors, pages, referrers, events, revenue, funnels, journeys, countries, devices and blocked bots, for any period, with the notes pinned to the traffic chart. For revenue, they get the total compared with the previous period, the detail per currency, event, product and day or week, and each payment with its order, product, page and the source of the visit. They can also read individual visits, as on the Sessions page: the pages viewed and events triggered, with the country and device. Visits stay anonymous: assistants never see an IP address, and a visitor's code changes every month.
 
 ## Charts in the conversation
 

@@ -166,7 +166,7 @@ test('MCP lists its tools with their input schema, and none deletes anything', {
   const { body } = await mcp('tools/list', {});
   const names = body.result.tools.map((tool) => tool.name);
   const writers = ['create_funnel', 'update_funnel', 'create_annotation'];
-  for (const name of ['list_sites', 'get_overview', 'get_timeseries', 'get_top_pages', 'get_top_referrers', 'get_top_events', 'get_countries', 'get_environment', 'get_acquisition', 'get_event_details', 'get_funnel', 'get_sessions', 'get_journey', 'get_blocked_traffic', 'get_annotations', ...writers]) {
+  for (const name of ['list_sites', 'get_overview', 'get_timeseries', 'get_top_pages', 'get_top_referrers', 'get_top_events', 'get_countries', 'get_environment', 'get_acquisition', 'get_revenue', 'list_revenue_events', 'get_event_details', 'get_funnel', 'get_sessions', 'get_journey', 'get_blocked_traffic', 'get_annotations', ...writers]) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
   for (const tool of body.result.tools) {

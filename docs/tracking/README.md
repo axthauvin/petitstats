@@ -43,7 +43,7 @@ Your events then appear on the **Events** page of the dashboard.
 To see how much your website earns, call `petitstats.revenue` when someone pays, with the name of the event, the amount and, if you want, some details.
 
 ```js
-petitstats.revenue("purchase", 49.9, { currency: "EUR", order_id: "1042" });
+petitstats.revenue("purchase", 49.9, { currency: "EUR", order_id: "1042", product: "Pro plan" });
 ```
 
 Only these events count as money: a `revenue` property sent with `petitstats.track` stays an ordinary property.
@@ -51,6 +51,7 @@ Only these events count as money: a `revenue` property sent with `petitstats.tra
 - The amount must be a positive number.
 - `currency` is the three-letter code of the currency, such as `EUR` or `USD`. Amounts are added up in one currency only: the one used by most orders. Orders without a currency count in it, and orders in another currency are listed apart.
 - `order_id` is optional but recommended. An order is counted only once, so a visitor reloading the confirmation page does not count it twice.
+- `product` is optional: the name of what was bought, such as `Pro plan`. [AI assistants](../mcp/README.md) then give the revenue of each product.
 
 Any event name works, so you can tell apart a `purchase` from a `subscription`.
 

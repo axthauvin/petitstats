@@ -173,6 +173,21 @@ final class SiteAnalytics
     }
 
     /**
+     * @param 'day'|'week'|null $interval
+     * @see RevenueReport::details()
+     */
+    public function revenueDetails(?string $interval = null, int $limit = 100): array
+    {
+        return (new RevenueReport($this->query, $this->summary))->details($interval, $limit);
+    }
+
+    /** @see RevenueReport::payments() */
+    public function payments(int $limit, int $offset = 0): array
+    {
+        return (new RevenueReport($this->query, $this->summary))->payments($limit, $offset);
+    }
+
+    /**
      * Revenue beside the traffic, null without any order in the period.
      *
      * @param list<array{timestamp: int|float}> $slots the slots of timeseries()

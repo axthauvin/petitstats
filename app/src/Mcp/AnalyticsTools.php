@@ -30,6 +30,7 @@ final class AnalyticsTools
     private const ACQUISITION_REPORTS = ['channels', 'sources', 'mediums', 'campaigns', 'contents', 'terms', 'landing_pages', 'exit_pages'];
     private const FILTER_DIMENSIONS = ['page', 'referrer', 'browser', 'os', 'device', 'country', 'event'];
     private const CHARTS = 'ui://petitstats/charts.html';
+    private const REVENUE_INTERVALS = ['day', 'week'];
 
     /** @return list<Tool> */
     public static function all(): array
@@ -150,6 +151,32 @@ final class AnalyticsTools
                 },
                 ['report' => ['type' => 'string', 'enum' => self::ACQUISITION_REPORTS]] + $limit,
                 ['report'],
+            ),
+            self::report(
+                'get_revenue',
+                'Revenue',
+                'Money brought in by the payments the website sends with petitstats.revenue(): revenue, payments, average payment, paying visitors, conversion rate (% of visitors who paid) and revenue per visitor, each with the value of the previous period, the absolute change and the change in percent. Amounts are added up in the currency of most payments, and payments sent without a currency count in it; by_currency gives the total of each currency on its own. Then revenue and payments per event (such as purchase or subscription), per product (the product property sent with the payment) and per day or week (UTC, weeks start on Monday). An order_id is counted once. Call list_revenue_events for the payments themselves.',
+                static fn(SiteAnalytics $analytics, array $args): array => self::revenue($analytics->revenueDetails(
+                    isset($args['interval']) ? self::choice($args, 'interval', self::REVENUE_INTERVALS) : null,
+                    self::limit($args),
+                )),
+                ['interval' => ['type' => 'string', 'enum' => self::REVENUE_INTERVALS, 'description' => 'Revenue per day or per week. Defaults to days for periods up to 92 days, weeks beyond.']] + $limit,
+            ),
+            self::report(
+                'list_revenue_events',
+                'Payments',
+                'Every payment of the period, newest first, in any currency: when it was made (UTC), its event, amount, currency (null when the website sent none), order_id, product, the page it was sent from, the source and channel of the visit it was made in (null for a visit without a pageview), the country, and the visit_id to read that visit with get_sessions. An order_id is listed once. Page through with offset: next_offset is null on the last page.',
+                static function (SiteAnalytics $analytics, array $args): array {
+                    $limit = max(1, min(100, (int) ($args['limit'] ?? 50)));
+                    $offset = max(0, (int) ($args['offset'] ?? 0));
+                    $page = $analytics->payments($limit, $offset);
+                    $next = $offset + count($page['payments']);
+                    return ['total' => $page['total'], 'offset' => $offset, 'next_offset' => $next < $page['total'] ? $next : null, 'payments' => $page['payments']];
+                },
+                [
+                    'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50, 'description' => 'Maximum number of payments to return.'],
+                    'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => 'Number of payments to skip, from next_offset of the previous page.'],
+                ],
             ),
             self::report(
                 'get_sessions',
@@ -429,17 +456,50 @@ final class AnalyticsTools
             'avg_duration_seconds' => $summary['avg_duration_seconds'],
         ];
         $previous = $summary['previous'] === null ? null : ['visits' => $summary['previous']['sessions']] + $summary['previous'];
+        return self::compared($current, $previous) + ['live_visitors' => ['value' => $summary['live_visitors']]];
+    }
 
+    /**
+     * Every metric with its previous value, its absolute change and its change in percent.
+     *
+     * @param array<string, int|float> $current
+     * @param ?array<string, int|float> $previous
+     * @param int $precision decimals of the change: 2 for amounts of money
+     */
+    private static function compared(array $current, ?array $previous, int $precision = 1): array
+    {
         $metrics = [];
         foreach ($current as $name => $value) {
             $before = $previous[$name] ?? null;
             $metrics[$name] = ['value' => $value, 'previous' => $before];
             if ($before !== null) {
-                $metrics[$name]['change'] = round($value - $before, 1);
+                $metrics[$name]['change'] = round($value - $before, $precision);
                 $metrics[$name]['change_percent'] = $before == 0 ? null : round(($value - $before) / $before * 100, 1);
             }
         }
-        return $metrics + ['live_visitors' => ['value' => $summary['live_visitors']]];
+        return $metrics;
+    }
+
+    /** RevenueReport::details() named for an assistant, the totals compared with the previous period. */
+    private static function revenue(array $revenue): array
+    {
+        $totals = static fn(array $totals): array => [
+            'revenue' => $totals['revenue'],
+            'payments' => $totals['orders'],
+            'average_payment' => $totals['average_order'],
+            'paying_visitors' => $totals['buyers'],
+            'conversion_rate' => $totals['conversion_rate'],
+            'revenue_per_visitor' => $totals['revenue_per_visitor'],
+        ];
+        return [
+            'currency' => $revenue['currency'],
+            'summary' => self::compared($totals($revenue['current']), $revenue['previous'] === null ? null : $totals($revenue['previous']), 2),
+            'by_currency' => $revenue['by_currency'],
+            'by_event' => $revenue['by_event'],
+            'by_product' => $revenue['by_product'],
+            'interval' => $revenue['interval'],
+            'timeseries' => $revenue['timeseries'],
+        ];
     }
 
     /** Conversion through ad-hoc or saved funnel steps; the saved funnels when neither is given. */
