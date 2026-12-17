@@ -71,7 +71,7 @@
     <!-- Websites Table Card (Matching Image 1) -->
     <div class="data-table-card">
         <div class="table-responsive">
-            <table class="data-table">
+            <table class="data-table websites-table">
                 <thead>
                     <tr>
                         <th style="width: 280px;" aria-sort="none"><button type="button" class="table-sort" data-sort="name">Name<span class="table-sort-icon"></span></button></th>

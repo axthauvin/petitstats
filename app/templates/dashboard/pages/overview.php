@@ -85,49 +85,36 @@
     <!-- 2. Full-Width Main Chart Card -->
     <div class="chart-container-card full-width-chart">
         <div class="chart-header">
-            <div>
-                <span class="chart-eyebrow">AUDIENCE & TRAFFIC OVERVIEW</span>
-                <div class="chart-legend-metrics-row">
-                    <div class="chart-metric-indicator" title="Total Pageviews">
-                        <span class="metric-color-dot" style="background: #60a5fa;"></span>
-                        <span class="metric-val" id="chartTotalViews">0</span>
-                        <span class="metric-name">Views</span>
-                    </div>
-                    <div class="chart-metric-indicator" title="Unique Visitors">
-                        <span class="metric-color-dot" style="background: #a78bfa;"></span>
-                        <span class="metric-val" id="chartTotalVisitors">0</span>
-                        <span class="metric-name">Visitors</span>
-                    </div>
-                    <div class="chart-metric-indicator" id="chartRevenueIndicator" title="Revenue from the orders of the period" hidden>
-                        <span class="metric-color-dot" style="background: #10b981;"></span>
-                        <span class="metric-val" id="chartTotalRevenue">0</span>
-                        <span class="metric-name">Revenue</span>
-                    </div>
-                </div>
+            <!-- The totals of the period are the legend: click one to show or hide its series. -->
+            <div class="chart-legend" id="chartSeriesToggles">
+                <button type="button" class="chart-legend-item active" data-series="pageviews" aria-pressed="true" title="Show or hide the views">
+                    <span class="chart-legend-name"><span class="chart-legend-swatch" style="--swatch: #4c8dff;"></span>Views</span>
+                    <span class="chart-legend-value" id="chartTotalViews">0</span>
+                </button>
+                <button type="button" class="chart-legend-item active" data-series="visitors" aria-pressed="true" title="Show or hide the visitors">
+                    <span class="chart-legend-name"><span class="chart-legend-swatch" style="--swatch: #9b7bff;"></span>Visitors</span>
+                    <span class="chart-legend-value" id="chartTotalVisitors">0</span>
+                </button>
+                <button type="button" class="chart-legend-item is-money active" data-series="revenue" id="chartRevenueToggle" aria-pressed="true" title="Revenue from the orders of the period: show or hide it" hidden>
+                    <span class="chart-legend-name"><span class="chart-legend-swatch is-bar" style="--swatch: #10b981;"></span>Revenue</span>
+                    <span class="chart-legend-value" id="chartTotalRevenue">0</span>
+                </button>
             </div>
             <div class="chart-header-controls">
-                <div class="chart-metric-toggles" id="chartSeriesToggles" title="Click to show or hide a metric">
-                    <button type="button" class="chart-toggle-btn active" data-series="pageviews">
-                        <span class="toggle-dot" style="background: #60a5fa;"></span>
-                        <span>Views</span>
-                    </button>
-                    <button type="button" class="chart-toggle-btn active" data-series="visitors">
-                        <span class="toggle-dot" style="background: #a78bfa;"></span>
-                        <span>Visitors</span>
-                    </button>
-                    <button type="button" class="chart-toggle-btn active" data-series="revenue" id="chartRevenueToggle" hidden>
-                        <span class="toggle-dot" style="background: #10b981;"></span>
-                        <span>Revenue</span>
-                    </button>
-                </div>
                 <div class="chart-metric-toggles" id="chartTypeToggles" title="Choose chart type">
                     <button type="button" class="chart-toggle-btn active" data-chart-type="line">Line</button>
                     <button type="button" class="chart-toggle-btn" data-chart-type="bar">Bars</button>
                 </div>
-                <button type="button" class="chart-note-btn" id="btnAddChartNote" title="Pin a post, a newsletter or a launch to the chart">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
-                    <span>Add note</span>
-                </button>
+                <div class="chart-notes-control">
+                    <button type="button" class="chart-notes-toggle active" id="btnToggleChartNotes" aria-pressed="true" title="Show or hide the notes on the chart">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/><path class="chart-notes-slash" d="m2 2 20 20"/></svg>
+                        <span>Notes</span>
+                        <span class="chart-notes-count" id="chartNotesCount">0</span>
+                    </button>
+                    <button type="button" class="chart-note-btn" id="btnAddChartNote" title="Pin a post, a newsletter or a launch to the chart" aria-label="Add a note">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
 

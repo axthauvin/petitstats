@@ -104,7 +104,7 @@ const FunnelsPage = {
     list.innerHTML = funnels
       .map(
         (f) =>
-          `<button class="funnel-list-item ${f.id === this.activeId ? "active" : ""}" data-id="${f.id}" type="button"><span><strong>${this.esc(f.name)}</strong><small>${this.activeKind === "goal" ? `${f.progress.at(-1) || 0} reached` : `${f.steps.length} steps · ${f.progress.at(-1) || 0} completed`}</small></span></button>`,
+          `<button class="funnel-list-item ${f.id === this.activeId ? "active" : ""}" data-id="${f.id}" type="button" title="${this.activeKind === "goal" ? `${f.progress.at(-1) || 0} reached` : `${f.steps.length} steps · ${f.progress.at(-1) || 0} completed`}"><strong>${this.esc(f.name)}</strong><small>${this.chipFigure(f)}</small></button>`,
       )
       .join("");
     workspace.innerHTML = funnels
@@ -114,22 +114,28 @@ const FunnelsPage = {
   },
   /** Highlights, in the list, the analysis being read in the workspace. */
   observeCards(workspace) {
-    if (!("IntersectionObserver" in window)) return;
-    this.cardObserver = new IntersectionObserver((entries) => {
-      if (this.scrollingTo) return;
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (visible) this.setActive(+visible.target.dataset.analysisId);
-    }, { rootMargin: "-80px 0px -55% 0px" });
-    workspace.querySelectorAll("[data-analysis-id]").forEach((card) => this.cardObserver.observe(card));
+    // The card being read is the last one whose top has passed under the sticky toolbar,
+    // computed on every scroll so that it is right in both directions.
+    this.workspace = workspace;
+    if (this.onCardsScroll) return;
+    this.onCardsScroll = () => {
+      if (this.scrollingTo || window.App?.currentPage !== "funnels" || !this.workspace) return;
+      const toolbar = document.querySelector(".funnel-toolbar");
+      const line = (toolbar ? toolbar.getBoundingClientRect().bottom : 80) + 24;
+      const cards = [...this.workspace.querySelectorAll("[data-analysis-id]")];
+      if (!cards.length) return;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const current = atBottom ? cards.at(-1) : cards.filter((card) => card.getBoundingClientRect().top <= line).at(-1) || cards[0];
+      if (+current.dataset.analysisId !== this.activeId) this.setActive(+current.dataset.analysisId);
+    };
+    window.addEventListener("scroll", () => requestAnimationFrame(this.onCardsScroll), { passive: true });
   },
   setActive(id) {
     this.activeId = id;
     document.querySelectorAll("#funnelsList [data-id]").forEach((item) => {
       const active = +item.dataset.id === id;
       item.classList.toggle("active", active);
-      if (active) item.scrollIntoView({ block: "nearest" });
+      if (active) item.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   },
   scrollToAnalysis(id) {
@@ -141,6 +147,17 @@ const FunnelsPage = {
     clearTimeout(this.scrollTimer);
     this.scrollTimer = setTimeout(() => { this.scrollingTo = null; }, 800);
     card.scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+  /** The figure beside a name in the list: the conversion of a funnel or goal, the visitors of a journey. */
+  chipFigure(analysis) {
+    const reached = analysis.progress?.at(-1) || 0;
+    if (analysis.kind === "journey") return `${(analysis.journey?.completed || 0).toLocaleString()}`;
+    const base = analysis.kind === "goal" ? this.data?.audience || 0 : analysis.progress?.[0] || 0;
+    return base ? `${((reached / base) * 100).toFixed(1)}%` : "0%";
+  },
+  /** Key figures in the card's header, the last one (the conversion) highlighted. */
+  headStats(stats) {
+    return `<dl class="funnel-head-stats">${stats.map(([label, value], i) => `<div${i === stats.length - 1 ? ' class="is-rate"' : ""}><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
   },
   cardMarkup(analysis) {
     const kind = analysis.kind || "funnel";
@@ -165,14 +182,16 @@ const FunnelsPage = {
         return `<article class="funnel-stage"><div class="funnel-column-chart"><span class="funnel-bar-percent">${progress.toFixed(1)}%</span><div class="funnel-bar-slot"><div class="funnel-bar-stack" style="height:${Math.max(previousProgress, 3)}%"><div class="funnel-vertical-bar" style="height:${Math.max(retainedHeight, 3)}%"></div></div></div></div><div class="funnel-column-details"><div class="funnel-stage-top"><span class="funnel-step-number">${i + 1}</span><div class="funnel-stage-name"><strong>${this.esc(step.label || step.value)}</strong><span>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</span></div></div><div class="funnel-stage-stat"><strong>${count.toLocaleString()}</strong><span>visitors</span></div><div class="funnel-stage-footer">${i ? `<span>${retained.toFixed(1)}% continued</span><span class="funnel-drop">−${lost.toFixed(1)}% dropped off</span>` : "<span>Starting point</span>"}</div></div></article>`;
       })
       .join("");
-    return `${this.analysisHeader(funnel, `${funnel.steps.length} steps · selected period`)}<div class="funnel-summary"><div><span>Visitors started</span><strong>${first.toLocaleString()}</strong></div><div><span>Completed all steps</span><strong>${completed.toLocaleString()}</strong></div><div class="funnel-summary-rate"><span>Conversion rate</span><strong>${rate.toFixed(1)}%</strong></div></div><div class="funnel-flow">${steps}</div><div class="funnel-chart-legend"><span><i class="legend-visitors"></i> Visitors who continued</span><span><i class="legend-dropoff"></i> Dropped off</span></div>`;
+    const stats = this.headStats([["Started", first.toLocaleString()], ["Completed", completed.toLocaleString()], ["Conversion", `${rate.toFixed(1)}%`]]);
+    return `${this.analysisHeader(funnel, `${funnel.steps.length} steps · selected period`, stats)}<div class="funnel-flow" style="--steps:${funnel.steps.length}">${steps}</div><div class="funnel-chart-legend"><span><i class="legend-visitors"></i> Visitors who continued</span><span><i class="legend-dropoff"></i> Dropped off</span></div>`;
   },
-  analysisHeader(funnel, context = "Selected period") {
-    return `<div class="funnel-workspace-head"><div><div class="funnel-context">${context}</div><h2>${this.esc(funnel.name)}</h2></div><div class="funnel-actions"><button data-edit-analysis class="btn-secondary-funnel" type="button">Edit</button><button data-delete-analysis class="btn-delete-funnel" type="button">Delete</button></div></div>`;
+  analysisHeader(funnel, context = "Selected period", stats = "") {
+    return `<div class="funnel-workspace-head"><div class="funnel-head-title"><div class="funnel-context">${context}</div><h2>${this.esc(funnel.name)}</h2></div>${stats}<div class="funnel-actions"><button data-edit-analysis class="btn-secondary-funnel" type="button">Edit</button><button data-delete-analysis class="btn-delete-funnel" type="button" title="Delete" aria-label="Delete">${Icons.get("x", { size: 14 })}</button></div></div>`;
   },
   goalMarkup(goal) {
     const audience = this.data?.audience || 0; const reached = goal.progress.at(-1) || 0; const rate = audience ? reached / audience * 100 : 0; const step = goal.steps[0] || {};
-    return `${this.analysisHeader(goal)}<div class="funnel-summary"><div><span>All visitors</span><strong>${audience.toLocaleString()}</strong></div><div><span>Reached goal</span><strong>${reached.toLocaleString()}</strong></div><div class="funnel-summary-rate"><span>Conversion rate</span><strong>${rate.toFixed(1)}%</strong></div></div><section class="goal-result"><div class="goal-result-top"><div><span class="goal-result-label">Goal condition</span><h3>${this.esc(step.label || step.value)}</h3><p>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</p></div><strong>${rate.toFixed(1)}%</strong></div><div class="goal-ratio"><div style="width:${Math.max(rate, 1)}%"></div></div><p class="goal-result-caption"><b>${reached.toLocaleString()}</b> of ${audience.toLocaleString()} visitors reached this goal.</p></section>`;
+    const stats = this.headStats([["All visitors", audience.toLocaleString()], ["Reached", reached.toLocaleString()], ["Conversion", `${rate.toFixed(1)}%`]]);
+    return `${this.analysisHeader(goal, "Selected period", stats)}<section class="goal-result"><div class="goal-result-top"><div><span class="goal-result-label">Goal condition</span><h3>${this.esc(step.label || step.value)}</h3><p>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</p></div><strong>${rate.toFixed(1)}%</strong></div><div class="goal-ratio"><div style="width:${Math.max(rate, 1)}%"></div></div><p class="goal-result-caption"><b>${reached.toLocaleString()}</b> of ${audience.toLocaleString()} visitors reached this goal.</p></section>`;
   },
   journeyMarkup(journey) {
     const data = journey.journey || { entered: 0, completed: 0, tree: { children: [] } }; const start = journey.steps[0] || {}; const exit = journey.steps[1] || {}; const usingFallback = !data.completed && data.fallback?.completed; const displayData = usingFallback ? data.fallback : data; const tree = displayData.tree || { children: [] };

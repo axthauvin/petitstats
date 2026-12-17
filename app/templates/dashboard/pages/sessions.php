@@ -38,12 +38,39 @@
                 </button>
             </div>
 
-            <!-- Event Filter (Specific event) -->
-            <div class="event-filter-wrapper">
-                <svg class="event-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                <select class="select-filter" id="sessionEventFilter" title="Filter by event">
-                    <option value="all">All events</option>
-                </select>
+            <!-- Events the visitors did: several, any or all of them, at least so many -->
+            <div class="event-filter" id="sessionEventFilter">
+                <button type="button" class="event-filter-trigger" id="sessionEventFilterBtn" aria-expanded="false" aria-controls="sessionEventFilterPopover">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    <span class="event-filter-label" id="sessionEventFilterLabel">All events</span>
+                    <svg class="event-filter-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="event-filter-clear" id="sessionEventFilterClear" title="Remove the event filter" aria-label="Remove the event filter" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+                <div class="event-filter-popover" id="sessionEventFilterPopover" role="dialog" aria-label="Filter visitors by the events they did" hidden>
+                    <div class="event-filter-head">
+                        <span>Visitors who did</span>
+                        <div class="chart-metric-toggles event-filter-match" id="sessionEventMatch">
+                            <button type="button" class="chart-toggle-btn active" data-match="any" title="At least one of the chosen events">Any of</button>
+                            <button type="button" class="chart-toggle-btn" data-match="all" title="Every one of the chosen events">All of</button>
+                        </div>
+                    </div>
+                    <label class="event-filter-search">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        <input type="search" id="sessionEventFilterSearch" placeholder="Find an event" autocomplete="off">
+                    </label>
+                    <ul class="event-filter-list" id="sessionEventFilterList" role="listbox" aria-multiselectable="true"></ul>
+                    <div class="event-filter-min">
+                        <span id="sessionMinEventsText">At least</span>
+                        <div class="event-filter-stepper">
+                            <button type="button" data-min-step="-1" aria-label="Fewer events">−</button>
+                            <input type="number" id="sessionMinEvents" min="0" max="10000" value="0" inputmode="numeric" aria-label="Minimum number of events">
+                            <button type="button" data-min-step="1" aria-label="More events">+</button>
+                        </div>
+                        <span id="sessionMinEventsUnit">events</span>
+                    </div>
+                </div>
             </div>
 
             <!-- Total Sessions Count Badge -->
@@ -69,9 +96,12 @@
                 <button type="button" class="hour-timeline-all" id="hourTimelineAll">Whole day</button>
             </div>
             <div class="hour-timeline-track" id="hourTimelineTrack" role="slider" tabindex="0"
-                 aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23">
+                 aria-label="Hours of the day (Shift + arrows to change how many)" aria-valuemin="0" aria-valuemax="23">
                 <svg class="hour-timeline-graph" id="hourTimelineGraph" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="hour-timeline-window" id="hourTimelineWindow" hidden></div>
+                <div class="hour-timeline-window" id="hourTimelineWindow" hidden>
+                    <span class="hour-timeline-handle is-start" data-edge="start" title="Drag to start earlier or later"></span>
+                    <span class="hour-timeline-handle is-end" data-edge="end" title="Drag to end earlier or later"></span>
+                </div>
             </div>
             <div class="hour-timeline-axis" id="hourTimelineAxis" aria-hidden="true"></div>
         </div>
@@ -93,94 +123,87 @@
         </div>
     </div>
 
-    <!-- View 2: Session Detail Drill-down View (Inspired by User Screenshot) -->
-    <div id="sessionDetailView" style="display: none;">
-        <!-- Back Button Header -->
-        <div style="margin-bottom: 20px;">
-            <button type="button" class="btn-back-sessions-list" id="btnBackToSessionsList">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-                <span>Back to sessions</span>
+    <!-- View 2: one visitor: who, what they did, where from, on what -->
+    <div id="sessionDetailView" class="session-detail" style="display: none;">
+        <div class="session-detail-toolbar">
+            <button type="button" class="btn-outline" id="btnBackToSessionsList">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>Sessions</span>
             </button>
             <button type="button" class="btn-delete-session" id="btnDeleteSession">Delete visitor</button>
         </div>
 
-        <!-- 2-Column Inspection Grid -->
+        <!-- Who the visitor is, on what, and their figures -->
+        <section class="session-hero">
+            <div class="session-profile">
+                <div class="session-detail-avatar-wrap">
+                    <img id="detailAvatarImg" src="" alt="" class="session-detail-avatar-img">
+                    <span class="session-status-dot" id="detailLiveDot" hidden></span>
+                </div>
+                <div class="session-profile-text">
+                    <div class="session-profile-name-row">
+                        <h2 class="session-profile-name" id="detailVisitorName">Visitor</h2>
+                        <span id="detailBadges" class="session-profile-badges"></span>
+                    </div>
+                    <ul class="session-facts">
+                        <li id="detailPlace"></li>
+                        <li id="detailDevice"></li>
+                        <li id="detailOs"></li>
+                        <li id="detailBrowser"></li>
+                    </ul>
+                    <span class="session-meta-id-title font-mono" id="detailSessionId" title="Visitor identifier">...</span>
+                </div>
+            </div>
+            <div class="session-stats-strip">
+                <div class="session-spent" id="detailSpent" hidden></div>
+                <div><span>Visits</span><strong id="detailVisitCount">1</strong></div>
+                <div title="Time on site"><span>Duration</span><strong id="detailDuration">0s</strong></div>
+                <div><span>Pages</span><strong id="detailPageviews">0</strong></div>
+                <div><span>Events</span><strong id="detailEventCount">0</strong></div>
+            </div>
+        </section>
+
         <div class="session-detail-grid">
-            <!-- Left Column: Page Journey -->
+            <!-- Left: every visit, as a log of what the visitor did -->
             <div class="session-journey-card">
                 <div class="journey-header">
-                    <h3 class="journey-title">Page journey</h3>
-                    <div class="journey-controls">
-                        <label class="journey-search" for="sessionEventSearch">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            <input type="search" id="sessionEventSearch" placeholder="Search pages and events" autocomplete="off">
-                        </label>
-                        <button type="button" class="btn-journey-order" id="sessionEventOrder" aria-pressed="true" title="Show oldest events first">
-                            <span id="sessionEventOrderLabel">Newest first</span>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m3 16 4 4 4-4"></path>
-                                <path d="M7 20V4"></path>
-                                <path d="m21 8-4-4-4 4"></path>
-                                <path d="M17 4v16"></path>
-                            </svg>
-                        </button>
-                    </div>
+                    <label class="journey-search" for="sessionEventSearch">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="search" id="sessionEventSearch" placeholder="Search pages and events" autocomplete="off">
+                    </label>
+                    <button type="button" class="btn-journey-order" id="sessionEventOrder" aria-pressed="true" title="Show oldest events first">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m3 16 4 4 4-4"></path>
+                            <path d="M7 20V4"></path>
+                            <path d="m21 8-4-4-4 4"></path>
+                            <path d="M17 4v16"></path>
+                        </svg>
+                        <span id="sessionEventOrderLabel">Newest first</span>
+                    </button>
                 </div>
                 <div class="journey-steps-container" id="journeyStepsList">
                     <!-- Populated dynamically by SessionsPage.renderDetailView -->
                 </div>
             </div>
 
-            <!-- Right Column: who the visitor is, where they came from, what they used -->
-            <aside class="session-meta-sidebar-card">
-                <div class="session-profile">
-                    <div class="session-detail-avatar-wrap">
-                        <img id="detailAvatarImg" src="" alt="" class="session-detail-avatar-img">
-                        <span class="session-status-dot" id="detailLiveDot" hidden></span>
-                    </div>
-                    <div class="session-profile-text">
-                        <div class="session-profile-name-row">
-                            <span class="session-profile-name" id="detailVisitorName">Visitor</span>
-                            <span id="detailBadges" class="session-profile-badges"></span>
-                        </div>
-                        <div class="session-profile-place" id="detailPlace"></div>
-                        <span class="session-meta-id-title font-mono" id="detailSessionId" title="Visitor identifier">...</span>
-                    </div>
-                </div>
-
-                <div class="session-spent" id="detailSpent" hidden></div>
-
-                <div class="session-stats-strip">
-                    <div><strong id="detailVisitCount">1</strong><span>Visits</span></div>
-                    <div title="Time on site"><strong id="detailDuration">0s</strong><span>Duration</span></div>
-                    <div><strong id="detailPageviews">0</strong><span>Pages</span></div>
-                    <div><strong id="detailEventCount">0</strong><span>Events</span></div>
-                </div>
-
-                <section class="session-meta-section">
+            <!-- Right: where they came from, and the rest of what is known -->
+            <aside class="session-side-card">
+                <section class="session-profile-section">
                     <h4 class="meta-section-title">Came from</h4>
                     <div class="session-origin" id="detailSource"></div>
-                    <ol class="session-seen-timeline">
-                        <li><span class="session-seen-label">First seen</span><span class="session-seen-val" id="detailStartedAt">–</span></li>
-                        <li><span class="session-seen-label">Last seen</span><span class="session-seen-val" id="detailLastActivity">–</span></li>
-                    </ol>
                 </section>
-
-                <section class="session-meta-section">
-                    <h4 class="meta-section-title">Device and environment</h4>
-                    <div class="session-env-grid">
-                        <div class="session-env-tile"><span class="session-env-label">Device</span><span class="session-env-val" id="detailDevice">–</span></div>
-                        <div class="session-env-tile"><span class="session-env-label">System</span><span class="session-env-val" id="detailOs">–</span></div>
-                        <div class="session-env-tile"><span class="session-env-label">Browser</span><span class="session-env-val" id="detailBrowser">–</span></div>
-                        <div class="session-env-tile"><span class="session-env-label">Language</span><span class="session-env-val" id="detailLocale">–</span></div>
-                        <div class="session-env-tile"><span class="session-env-label">Screen</span><span class="session-env-val" id="detailScreen">–</span></div>
-                        <div class="session-env-tile"><span class="session-env-label">Viewport</span><span class="session-env-val" id="detailViewport">–</span></div>
-                    </div>
+                <section class="session-profile-section">
+                    <h4 class="meta-section-title">Details</h4>
+                    <dl class="session-env-list">
+                        <div><dt>First seen</dt><dd class="session-env-val" id="detailStartedAt">–</dd></div>
+                        <div><dt>Last seen</dt><dd class="session-env-val" id="detailLastActivity">–</dd></div>
+                        <div><dt>Language</dt><dd class="session-env-val" id="detailLocale">–</dd></div>
+                        <div><dt>Screen</dt><dd class="session-env-val" id="detailScreen">–</dd></div>
+                        <div><dt>Viewport</dt><dd class="session-env-val" id="detailViewport">–</dd></div>
+                    </dl>
                     <p class="session-consent-notice" id="detailConsentNotice" hidden></p>
                 </section>
             </aside>

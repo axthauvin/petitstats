@@ -246,6 +246,47 @@ final class SiteAnalyticsTest extends TestCase
         $this->assertSame(1, $sources['Google']);
     }
 
+    public function testAcquisitionComparesWithThePreviousPeriodAndAddsTheMoney(): void
+    {
+        // This week: two visits from Google, one of them buying twice; last week: one from Google, two from GitHub.
+        $this->record('now1', 'v1', 'pageview', ['path' => '/pricing', 'referrer' => 'https://www.google.com/'], 3600);
+        $this->record('now1', 'v1', 'purchase', ['_ml_revenue' => 30, 'currency' => 'EUR', 'order_id' => 'A'], 3500);
+        $this->record('now1', 'v1', 'purchase', ['_ml_revenue' => 12.5, 'currency' => 'EUR', 'order_id' => 'B'], 3400);
+        $this->record('now2', 'v2', 'pageview', ['path' => '/', 'referrer' => 'https://www.google.com/'], 7200);
+        $this->record('old1', 'v3', 'pageview', ['path' => '/', 'referrer' => 'https://www.google.com/'], 8 * 86400);
+        $this->record('old2', 'v4', 'pageview', ['path' => '/', 'referrer' => 'https://github.com/'], 9 * 86400);
+        $this->record('old3', 'v5', 'pageview', ['path' => '/', 'referrer' => 'https://github.com/'], 10 * 86400);
+
+        $sources = array_column($this->analytics('7d')->acquisition()['sources'], null, 'name');
+
+        $this->assertEquals(['sessions' => 2, 'previous_sessions' => 1, 'revenue' => 42.5, 'orders' => 2, 'paying_sessions' => 1], array_intersect_key($sources['Google'], array_flip(['sessions', 'previous_sessions', 'revenue', 'orders', 'paying_sessions'])));
+        // A source of the previous period only is still listed, to show that it faded.
+        $this->assertSame(0, $sources['github.com']['sessions']);
+        $this->assertSame(2, $sources['github.com']['previous_sessions']);
+        $this->assertNull($this->analytics('all')->acquisition()['sources'][0]['previous_sessions']);
+    }
+
+    public function testRevenueSaysWherePeoplePaidAndWhoTheyAre(): void
+    {
+        $this->record('s1', 'v1', 'pageview', ['path' => '/', 'referrer' => 'https://www.google.com/', 'country' => 'France', 'country_code' => 'FR', 'browser' => 'Firefox'], 3600);
+        $this->record('s1', 'v1', 'pageview', ['path' => '/pricing'], 3500);
+        $this->record('s1', 'v1', 'add_to_cart', ['path' => '/pricing'], 3400);
+        $this->record('s1', 'v1', 'purchase', ['_ml_revenue' => 30, 'currency' => 'EUR', 'path' => '/checkout', 'country' => 'France', 'country_code' => 'FR', 'browser' => 'Firefox'], 3300);
+        $this->record('s2', 'v2', 'pageview', ['path' => '/checkout'], 1800);
+        $this->record('s2', 'v2', 'purchase', ['_ml_revenue' => 10, 'currency' => 'EUR', 'path' => '/checkout'], 1700);
+
+        $revenue = $this->analytics('7d')->revenue();
+
+        $this->assertSame([['revenue' => 40.0, 'name' => '/checkout', 'orders' => 2]], $revenue['breakdowns']['paid_pages']);
+        $before = array_column($revenue['breakdowns']['before'], null, 'name');
+        $this->assertSame('event', $before['add_to_cart']['type']);
+        $this->assertSame(30.0, $before['add_to_cart']['revenue']);
+        $this->assertSame('pageview', $before['/checkout']['type']);
+        $this->assertSame(['v1', 'v2'], array_column($revenue['customers'], 'visitor_id'));
+        $this->assertSame('Google', $revenue['customers'][0]['source']['name']);
+        $this->assertSame('FR', $revenue['customers'][0]['country_code']);
+    }
+
     public function testBotActivityIsSummarisedByReasonAndAgent(): void
     {
         $this->recordBot('known_bot_user_agent', 'Googlebot/2.1', 'ip-1', 3600);

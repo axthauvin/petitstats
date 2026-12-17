@@ -10,10 +10,16 @@ const SessionsPage = {
     limit: 25,
     search: "",
     date: "",
-    // An hour (UTC) of the filtered day, or null for the whole day
+    // The first hour (UTC) of the filtered day to show, or null for the whole day, and how many hours from it
     hour: null,
-    eventName: "all",
+    hourSpan: 1,
+    // Visitors who did any (or all) of these events, at least `minEvents` times
+    events: [],
+    eventsMatch: "any",
+    minEvents: 0,
   },
+  // Events of the period, offered in the event filter: [{ name, count, sessions }]
+  availableEvents: [],
   // Visitors per hour of the filtered day, drawn behind the hour slider
   hourly: null,
   rawSessions: [],
@@ -32,6 +38,11 @@ const SessionsPage = {
     this.datePicker = new PetitstatsCalendarPicker(document.getElementById("sessionDateFilter"));
     this.bindEvents();
     this.bindHourTimeline();
+    // Opening a visitor adds a history entry: the browser's back button returns to the list.
+    window.addEventListener("popstate", () => {
+      const requestedId = new URLSearchParams(window.location.search).get("session_id");
+      if (!requestedId && this.activeSession) this.showListView({ syncUrl: false });
+    });
     Filters.onChange(() => {
       if (window.App?.currentPage !== "sessions") return;
       this.filters.page = 1;
@@ -72,6 +83,7 @@ const SessionsPage = {
       dateFilter.addEventListener("change", (e) => {
         this.filters.date = e.target.dataset.isoValue || e.target.value;
         this.filters.hour = null;
+        this.filters.hourSpan = 1;
         if (clearDateBtn) {
           clearDateBtn.style.display = this.filters.date ? "inline-flex" : "none";
         }
@@ -85,20 +97,14 @@ const SessionsPage = {
         this.datePicker?.clear();
         this.filters.date = "";
         this.filters.hour = null;
+        this.filters.hourSpan = 1;
         clearDateBtn.style.display = "none";
         this.filters.page = 1;
         this.load();
       });
     }
 
-    const eventFilter = document.getElementById("sessionEventFilter");
-    if (eventFilter) {
-      eventFilter.addEventListener("change", (e) => {
-        this.filters.eventName = e.target.value;
-        this.filters.page = 1;
-        this.load();
-      });
-    }
+    this.bindEventFilter();
 
     const prevBtn = document.getElementById("sessionsPrevPage");
     if (prevBtn) {
@@ -121,7 +127,9 @@ const SessionsPage = {
     const backBtn = document.getElementById("btnBackToSessionsList");
     if (backBtn) {
       backBtn.addEventListener("click", () => {
-        this.showListView();
+        // Opened from the list: go back in history, so that "forward" reopens the visitor.
+        if (window.history.state?.sessionDetail) window.history.back();
+        else this.showListView();
       });
     }
 
@@ -264,6 +272,7 @@ const SessionsPage = {
     }
     this.filters.date = dayKey;
     this.filters.hour = null;
+    this.filters.hourSpan = 1;
     this.filters.page = 1;
     this.load();
   },
@@ -279,12 +288,11 @@ const SessionsPage = {
     const day = start.toISOString().slice(0, 10);
     this.filters.date = day;
     this.filters.hour = Number(item?.interval_hours) <= 1 ? start.getUTCHours() : null;
-    this.filters.eventName = eventName;
+    this.filters.hourSpan = 1;
+    this.setEvents(eventName && eventName !== "all" ? [eventName] : [], { silent: true });
     this.filters.page = 1;
     this.hourly = null;
     this.datePicker?.setValue(day);
-    const eventSelect = document.getElementById("sessionEventFilter");
-    if (eventSelect) eventSelect.value = eventName;
     const clearButton = document.getElementById("clearDateFilterBtn");
     if (clearButton) clearButton.style.display = "inline-flex";
     return true;
@@ -303,45 +311,70 @@ const SessionsPage = {
       if (e.target.closest("#hourTimelineAll")) this.setHour(null);
     });
 
-    // Dragging moves the window over the day's graph, and the list follows it hour by hour.
+    // On the day's graph: dragging across it picks the hours under the pointer, dragging the
+    // window moves it, dragging one of its edges stretches it. The list follows, hour by hour.
     const hourAt = (e) => {
       const rect = track.getBoundingClientRect();
       return Math.max(0, Math.min(23, Math.floor(((e.clientX - rect.left) / rect.width) * 24)));
     };
+    let drag = null;
     track.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
       track.focus({ preventScroll: true });
       track.setPointerCapture(e.pointerId);
-      this.draggingHour = true;
-      this.setHour(hourAt(e), { delay: 0 });
+      const h = hourAt(e);
+      const { hour, hourSpan } = this.filters;
+      const edge = e.target.closest("[data-edge]")?.dataset.edge;
+      const end = hour === null ? h : hour + hourSpan - 1;
+      if (edge && hour !== null) drag = { mode: edge, start: hour, end };
+      else if (hour !== null && h >= hour && h <= end) drag = { mode: "move", offset: h - hour, span: hourSpan };
+      else {
+        drag = { mode: "select", anchor: h };
+        this.setHour(h, { span: 1, delay: 0 });
+      }
+      track.classList.add("is-dragging");
     });
     track.addEventListener("pointermove", (e) => {
-      if (this.draggingHour) this.setHour(hourAt(e), { delay: 120 });
+      if (!drag) return;
+      const h = hourAt(e);
+      if (drag.mode === "select") this.setHour(Math.min(drag.anchor, h), { span: Math.abs(h - drag.anchor) + 1 });
+      else if (drag.mode === "move") this.setHour(Math.max(0, Math.min(24 - drag.span, h - drag.offset)), { span: drag.span });
+      else if (drag.mode === "start") this.setHour(Math.min(h, drag.end), { span: drag.end - Math.min(h, drag.end) + 1 });
+      else if (drag.mode === "end") this.setHour(drag.start, { span: Math.max(h, drag.start) - drag.start + 1 });
     });
     const drop = () => {
-      this.draggingHour = false;
+      drag = null;
+      track.classList.remove("is-dragging");
     };
     track.addEventListener("pointerup", drop);
     track.addEventListener("pointercancel", drop);
 
     track.addEventListener("keydown", (e) => {
       const keys = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
-      if (keys[e.key]) this.stepHour(keys[e.key]);
+      if (keys[e.key] && e.shiftKey && this.filters.hour !== null) {
+        // Shift + arrows: one hour more or less in the window.
+        this.setHour(this.filters.hour, { span: this.filters.hourSpan + keys[e.key] });
+      } else if (keys[e.key]) this.stepHour(keys[e.key]);
       else if (e.key === "Home") this.setHour(0);
-      else if (e.key === "End") this.setHour(23);
+      else if (e.key === "End") this.setHour(24 - this.filters.hourSpan);
       else if (e.key === "Escape" && this.filters.hour !== null) this.setHour(null);
       else return;
       e.preventDefault();
     });
   },
 
-  /** Picks an hour of the filtered day (null for the whole day), and reloads the list shortly after. */
-  setHour(hour, { delay = 120 } = {}) {
+  /**
+   * Picks the first hour of the filtered day to show (null for the whole day) and how many
+   * hours from it (the current number by default), and reloads the list shortly after.
+   */
+  setHour(hour, { span = this.filters.hourSpan, delay = 120 } = {}) {
     if (!this.filters.date) return;
     const next = Number.isInteger(hour) ? Math.max(0, Math.min(23, hour)) : null;
-    const changed = next !== this.filters.hour;
+    const nextSpan = next === null ? 1 : Math.max(1, Math.min(24 - next, span));
+    const changed = next !== this.filters.hour || nextSpan !== this.filters.hourSpan;
     this.filters.hour = next;
+    this.filters.hourSpan = nextSpan;
     this.renderHourTimeline();
     if (changed) this.hourChanged = true;
     this.scheduleHourLoad(delay);
@@ -357,16 +390,26 @@ const SessionsPage = {
     }, delay);
   },
 
-  /** One hour back or forward, across midnight into the previous or next day. */
+  /** The window moved by its own length, back or forward, across midnight into the previous or next day. */
   stepHour(delta) {
     if (!this.filters.date) return;
+    const span = this.filters.hourSpan;
     if (this.filters.hour === null) {
-      this.setHour(delta > 0 ? 0 : 23);
+      this.setHour(delta > 0 ? 0 : 24 - span);
       return;
     }
-    const hour = this.filters.hour + delta;
-    if (hour >= 0 && hour <= 23) {
+    const hour = this.filters.hour + delta * span;
+    if (hour >= 0 && hour + span <= 24) {
       this.setHour(hour);
+      return;
+    }
+    // Not a whole window left in the day: up to its edge, then over to the next day.
+    if (delta > 0 && this.filters.hour + span < 24) {
+      this.setHour(24 - span);
+      return;
+    }
+    if (delta < 0 && this.filters.hour > 0) {
+      this.setHour(0);
       return;
     }
     const target = new Date(`${this.filters.date}T00:00:00Z`);
@@ -376,7 +419,7 @@ const SessionsPage = {
     clearTimeout(this.hourLoadTimer);
     this.hourChanged = false;
     this.filters.date = day;
-    this.filters.hour = delta > 0 ? 0 : 23;
+    this.filters.hour = delta > 0 ? 0 : 24 - span;
     this.filters.page = 1;
     this.hourly = null;
     this.datePicker?.setValue(day);
@@ -441,6 +484,7 @@ const SessionsPage = {
     }
     timeline.hidden = false;
     const hour = this.filters.hour;
+    const span = this.filters.hourSpan || 1;
     const hourly = Array.isArray(this.hourly) && this.hourly.length === 24 ? this.hourly : null;
     timeline.classList.toggle("is-whole-day", hour === null);
     timeline.classList.toggle("is-loading", !hourly);
@@ -454,7 +498,7 @@ const SessionsPage = {
         .map(([x, v]) => [x, 56 - 3 - (v / max) * 47]);
       const line = this.smoothPath(points);
       const area = `${line} L240,56 L0,56 Z`;
-      const clip = hour === null ? "" : `<clipPath id="hourTimelineClip"><rect x="${hour * 10}" y="0" width="10" height="56"></rect></clipPath>`;
+      const clip = hour === null ? "" : `<clipPath id="hourTimelineClip"><rect x="${hour * 10}" y="0" width="${span * 10}" height="56"></rect></clipPath>`;
       const curve = (extra = "") => `
         <path class="hour-timeline-area${extra}" d="${area}" fill="url(#hourTimelineGradient)"></path>
         <path class="hour-timeline-line${extra}" d="${line}" vector-effect="non-scaling-stroke"></path>`;
@@ -474,7 +518,10 @@ const SessionsPage = {
     const win = document.getElementById("hourTimelineWindow");
     if (win) {
       win.hidden = hour === null;
-      if (hour !== null) win.style.left = `${(hour / 24) * 100}%`;
+      if (hour !== null) {
+        win.style.left = `${(hour / 24) * 100}%`;
+        win.style.width = `${(span / 24) * 100}%`;
+      }
     }
 
     // Axis: local hours that fall on a multiple of 6, where the browser's time zone allows.
@@ -495,13 +542,14 @@ const SessionsPage = {
     const track = document.getElementById("hourTimelineTrack");
     const count = (n) => `${n.toLocaleString()} visitor${n === 1 ? "" : "s"}`;
     if (hour === null) {
-      const total = hourly ? `<span class="hour-timeline-count">Drag over the graph to pick an hour</span>` : "";
+      const total = hourly ? `<span class="hour-timeline-count">Drag across the graph to pick one hour or more</span>` : "";
       if (label) label.innerHTML = `<strong>Whole day</strong>${total}`;
       track?.setAttribute("aria-valuetext", "Whole day");
       track?.removeAttribute("aria-valuenow");
     } else {
-      const range = `${TimeFormat.hour(this.hourStart(hour))} – ${TimeFormat.hour(this.hourStart(hour + 1))}`;
-      const visitors = hourly ? `<span class="hour-timeline-count">${count(hourly[hour])}</span>` : "";
+      const range = `${TimeFormat.hour(this.hourStart(hour))} – ${TimeFormat.hour(this.hourStart(hour + span))}`;
+      // A visitor active in two of the hours counts in both: the list gives the exact number.
+      const visitors = hourly && span === 1 ? `<span class="hour-timeline-count">${count(hourly[hour])}</span>` : `<span class="hour-timeline-count">${span} hours</span>`;
       if (label) label.innerHTML = `<strong>${this.escapeHtml(range)}</strong>${visitors}`;
       track?.setAttribute("aria-valuenow", String(hour));
       track?.setAttribute("aria-valuetext", range);
@@ -510,17 +558,164 @@ const SessionsPage = {
     const allButton = document.getElementById("hourTimelineAll");
     if (allButton) allButton.disabled = hour === null;
     const next = timeline.querySelector('[data-hour-step="1"]');
-    if (next) next.disabled = hour !== null && this.hourStart(hour + 1).getTime() > Date.now();
+    if (next) next.disabled = hour !== null && this.hourStart(hour + span).getTime() > Date.now();
+    timeline.querySelectorAll("[data-hour-step]").forEach((button) => {
+      const back = button.dataset.hourStep === "-1";
+      button.setAttribute("aria-label", `${back ? "Previous" : "Next"} ${span === 1 ? "hour" : `${span} hours`}`);
+    });
   },
 
   filterByEvent(eventName) {
-    const eventSel = document.getElementById("sessionEventFilter");
-    if (eventSel) {
-      eventSel.value = eventName;
+    this.setEvents(eventName && eventName !== "all" ? [eventName] : []);
+  },
+
+  // ── Event filter ─────────────────────────────────────────────────────────
+
+  bindEventFilter() {
+    const box = document.getElementById("sessionEventFilter");
+    const trigger = document.getElementById("sessionEventFilterBtn");
+    const popover = document.getElementById("sessionEventFilterPopover");
+    const list = document.getElementById("sessionEventFilterList");
+    const search = document.getElementById("sessionEventFilterSearch");
+    const min = document.getElementById("sessionMinEvents");
+    if (!box || !trigger || !popover || !list) return;
+
+    trigger.addEventListener("click", () => this.toggleEventFilter(popover.hidden));
+    document.getElementById("sessionEventFilterClear")?.addEventListener("click", () => {
+      this.filters.minEvents = 0;
+      this.filters.eventsMatch = "any";
+      this.setEvents([]);
+    });
+    document.addEventListener("mousedown", (e) => {
+      if (!popover.hidden && !box.contains(e.target)) this.toggleEventFilter(false);
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !popover.hidden) {
+        this.toggleEventFilter(false);
+        trigger.focus();
+      }
+    });
+    list.addEventListener("click", (e) => {
+      const option = e.target.closest("[data-event-name]");
+      if (option) this.toggleEvent(option.dataset.eventName);
+    });
+    list.addEventListener("keydown", (e) => {
+      const option = e.target.closest("[data-event-name]");
+      if (option && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        this.toggleEvent(option.dataset.eventName);
+      }
+    });
+    search?.addEventListener("input", () => this.renderEventFilter());
+    document.getElementById("sessionEventMatch")?.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-match]");
+      if (!button || button.dataset.match === this.filters.eventsMatch) return;
+      this.filters.eventsMatch = button.dataset.match;
+      this.renderEventFilter();
+      if (this.filters.events.length > 1) this.scheduleEventFilterLoad();
+    });
+    popover.querySelectorAll("[data-min-step]").forEach((button) => {
+      button.addEventListener("click", () => this.setMinEvents(this.filters.minEvents + Number(button.dataset.minStep)));
+    });
+    min?.addEventListener("input", () => this.setMinEvents(min.value, { keepInput: true }));
+    this.renderEventFilter();
+  },
+
+  toggleEventFilter(open) {
+    const popover = document.getElementById("sessionEventFilterPopover");
+    const trigger = document.getElementById("sessionEventFilterBtn");
+    if (!popover) return;
+    popover.hidden = !open;
+    trigger?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      // The chosen events come first, in the order they had on opening: rows do not move while picking.
+      this.pinnedEvents = [...this.filters.events];
+      const search = document.getElementById("sessionEventFilterSearch");
+      if (search) search.value = "";
+      this.renderEventFilter();
+      search?.focus();
     }
-    this.filters.eventName = eventName;
+  },
+
+  toggleEvent(name) {
+    const events = this.filters.events.includes(name)
+      ? this.filters.events.filter((event) => event !== name)
+      : [...this.filters.events, name];
+    this.setEvents(events, { debounce: true });
+  },
+
+  /** Picks the events to filter on, then reloads the list (after a pause while picking several). */
+  setEvents(events, { silent = false, debounce = false } = {}) {
+    this.filters.events = [...new Set(events)];
     this.filters.page = 1;
-    this.load();
+    this.renderEventFilter();
+    if (silent) return;
+    if (debounce) this.scheduleEventFilterLoad();
+    else this.load();
+  },
+
+  setMinEvents(value, { keepInput = false } = {}) {
+    const next = Math.max(0, Math.min(10000, Math.round(Number(value)) || 0));
+    if (next === this.filters.minEvents && !keepInput) return;
+    this.filters.minEvents = next;
+    this.filters.page = 1;
+    this.renderEventFilter({ keepInput });
+    this.scheduleEventFilterLoad();
+  },
+
+  scheduleEventFilterLoad() {
+    clearTimeout(this.eventFilterTimer);
+    this.eventFilterTimer = setTimeout(() => this.load(), 280);
+  },
+
+  /** The filter's key (what is filtered) and its list of events, with the chosen ones ticked. */
+  renderEventFilter({ keepInput = false } = {}) {
+    const { events, eventsMatch, minEvents } = this.filters;
+    const active = events.length > 0 || minEvents > 0;
+    document.getElementById("sessionEventFilter")?.classList.toggle("is-active", active);
+    const clear = document.getElementById("sessionEventFilterClear");
+    if (clear) clear.hidden = !active;
+
+    const joiner = eventsMatch === "all" ? " + " : " or ";
+    let label = events.length === 0 ? "All events" : events.length <= 2 ? events.join(joiner) : `${events.length} events (${eventsMatch === "all" ? "all" : "any"})`;
+    if (minEvents > 0) label = events.length ? `${label} · ${minEvents}+ times` : `${minEvents}+ events`;
+    const labelEl = document.getElementById("sessionEventFilterLabel");
+    if (labelEl) labelEl.textContent = label;
+    document.getElementById("sessionEventFilterBtn")?.setAttribute("title", active ? `Visitors who did ${label}` : "Filter visitors by the events they did");
+
+    document.querySelectorAll("#sessionEventMatch [data-match]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.match === eventsMatch);
+    });
+    document.getElementById("sessionEventMatch")?.classList.toggle("is-disabled", events.length < 2);
+    const min = document.getElementById("sessionMinEvents");
+    if (min && !keepInput) min.value = String(minEvents);
+    const unit = document.getElementById("sessionMinEventsUnit");
+    if (unit) unit.textContent = events.length ? `time${minEvents === 1 ? "" : "s"} in all` : `event${minEvents === 1 ? "" : "s"}`;
+
+    const list = document.getElementById("sessionEventFilterList");
+    if (!list) return;
+    const query = (document.getElementById("sessionEventFilterSearch")?.value || "").trim().toLocaleLowerCase();
+    // The chosen events stay listed even when the period has none of them.
+    const known = new Map(this.availableEvents.map((event) => [event.name, event]));
+    events.forEach((name) => { if (!known.has(name)) known.set(name, { name, sessions: 0, count: 0 }); });
+    const rows = [...known.values()]
+      .filter((event) => !query || event.name.toLocaleLowerCase().includes(query))
+      .sort((a, b) => {
+        const pinned = this.pinnedEvents || events;
+        return Number(pinned.includes(b.name)) - Number(pinned.includes(a.name)) || (b.sessions || 0) - (a.sessions || 0);
+      });
+    const check = Icons.get("check", { size: 12 });
+    list.innerHTML = rows.length
+      ? rows.map((event) => {
+          const visitors = Number(event.sessions) || 0;
+          return `
+            <li class="event-filter-option" role="option" tabindex="0" aria-selected="${events.includes(event.name)}" data-event-name="${this.escapeHtml(event.name)}">
+              <span class="event-filter-check">${check}</span>
+              <span class="event-filter-name">${this.highlight(event.name, query)}</span>
+              <span class="event-filter-meta" title="${(Number(event.count) || 0).toLocaleString()} times">${visitors.toLocaleString()} visit${visitors === 1 ? "" : "s"}</span>
+            </li>`;
+        }).join("")
+      : `<li class="event-filter-empty">${query ? "No event matches this search" : "No custom event in this period"}</li>`;
   },
 
   /** Loads the list; `quiet` keeps the page usable meanwhile, for the hour slider. */
@@ -548,7 +743,8 @@ const SessionsPage = {
       this.hourly = Array.isArray(data.hourly) ? data.hourly : null;
       this.renderHourTimeline();
       if (data.available_events) {
-        this.renderEventOptions(data.available_events);
+        this.availableEvents = data.available_events;
+        this.renderEventFilter();
       }
       this.renderSessions(this.rawSessions, data.total);
       this.renderPagination(data);
@@ -563,26 +759,6 @@ const SessionsPage = {
         window.App.setLoading(false);
       }
     }
-  },
-
-  renderEventOptions(types) {
-    const select = document.getElementById("sessionEventFilter");
-    if (!select) return;
-    const current = this.filters.eventName || "all";
-    let optionsHtml = `<option value="all" ${current === "all" ? "selected" : ""}>All events</option>`;
-
-    const hasCurrent = types.some((t) => t.name === current);
-    if (current !== "all" && !hasCurrent) {
-      optionsHtml += `<option value="${this.escapeHtml(current)}" selected>${this.escapeHtml(current)}</option>`;
-    }
-
-    types.forEach((t) => {
-      const isSel = t.name === current ? "selected" : "";
-      const label = t.count !== undefined ? `${t.name} (${t.count})` : t.name;
-      optionsHtml += `<option value="${this.escapeHtml(t.name)}" ${isSel}>${this.escapeHtml(label)}</option>`;
-    });
-
-    select.innerHTML = optionsHtml;
   },
 
   extractDayKey(timestamp) {
@@ -791,11 +967,14 @@ const SessionsPage = {
     this.inspectSession(requestedId, siteId, false);
   },
 
-  syncSelectedSession(sessionId) {
+  /** Keeps the opened visitor in the URL; `push` adds a history entry for it. */
+  syncSelectedSession(sessionId, { push = false } = {}) {
     const url = new URL(window.location);
     if (sessionId) url.searchParams.set("session_id", sessionId);
     else url.searchParams.delete("session_id");
-    window.history.replaceState({}, "", url);
+    if (url.href === window.location.href) return;
+    if (push) window.history.pushState({ sessionDetail: true }, "", url);
+    else window.history.replaceState({}, "", url);
   },
 
   async inspectSession(sessionId, siteId, syncUrl = true) {
@@ -808,7 +987,7 @@ const SessionsPage = {
       const journeyMatches = listQuery && (data.session.events || []).some((evt) => this.eventMatchesSearch(evt, listQuery));
       this.eventSearch = journeyMatches ? this.filters.search.trim() : "";
       this.eventOrder = "desc";
-      if (syncUrl) this.syncSelectedSession(data.session.session_id);
+      if (syncUrl) this.syncSelectedSession(data.session.session_id, { push: true });
       this.renderDetailView(data.session);
       this.showDetailView();
     } catch (err) {
@@ -846,6 +1025,8 @@ const SessionsPage = {
   showDetailView() {
     const list = document.getElementById("sessionsListView");
     const detail = document.getElementById("sessionDetailView");
+    // Where the list was scrolled, to come back to the same visitor.
+    if (list && list.style.display !== "none") this.listScroll = window.scrollY;
     if (list) list.style.display = "none";
     if (detail) {
       detail.style.display = "block";
@@ -853,14 +1034,19 @@ const SessionsPage = {
     }
   },
 
-  showListView() {
+  showListView({ syncUrl = true } = {}) {
     const list = document.getElementById("sessionsListView");
     const detail = document.getElementById("sessionDetailView");
+    const wasDetail = detail && detail.style.display !== "none";
     if (detail) detail.style.display = "none";
     if (list) list.style.display = "block";
     this.activeSession = null;
     this.restoredSessionId = null;
-    this.syncSelectedSession(null);
+    if (syncUrl) this.syncSelectedSession(null);
+    if (wasDetail && this.listScroll) {
+      const top = this.listScroll;
+      requestAnimationFrame(() => window.scrollTo({ top }));
+    }
   },
 
   renderDetailView(session) {
@@ -896,7 +1082,7 @@ const SessionsPage = {
 
     const place = [session.city, session.country || "Unknown"].filter(Boolean).join(", ");
     const placeEl = document.getElementById("detailPlace");
-    if (placeEl) placeEl.innerHTML = `${Icons.getCountryFlag(countryCode, { size: 14 })}<span>${this.escapeHtml(place)}</span>`;
+    if (placeEl) placeEl.innerHTML = `<span class="session-fact-icon">${Icons.getCountryFlag(countryCode, { size: 16 })}</span><span>${this.escapeHtml(place)}</span>`;
 
     // What the visitor bought: the orders sent with petitstats.revenue() during these visits.
     const orders = (session.events || []).filter((evt) => Number(evt.data?._ml_revenue) > 0);
@@ -912,7 +1098,7 @@ const SessionsPage = {
     if (spentEl) {
       spentEl.hidden = spent <= 0;
       spentEl.innerHTML = spent > 0
-        ? `${Icons.get("banknote", { size: 15 })}<span>Spent <strong>${this.escapeHtml(RevenuePage.money(spent, currency))}</strong></span><small>${orders.length} ${orders.length === 1 ? "order" : "orders"}</small>`
+        ? `<span>Spent · ${orders.length} ${orders.length === 1 ? "order" : "orders"}</span><strong>${this.escapeHtml(RevenuePage.money(spent, currency))}</strong>`
         : "";
     }
 
@@ -937,16 +1123,16 @@ const SessionsPage = {
 
     // Screen and language come from the first event, which the tracker sends them with.
     const firstEvt = session.events && session.events[0] ? session.events[0].data : {};
-    const tech = (icon, label) => `${icon}<span>${this.escapeHtml(label)}</span>`;
     const notCollected = '<span class="session-env-missing">Not collected</span>';
     const device = session.device || firstEvt.device || "Desktop";
     const setHtml = (id, html) => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = html;
     };
-    setHtml("detailDevice", tech(Icons.getDeviceIcon(device, 14), device));
-    setHtml("detailOs", tech(Icons.getOsIcon(session.os, 14), session.os || "Unknown"));
-    setHtml("detailBrowser", tech(Icons.getBrowserIcon(session.browser, 14), session.browser || "Unknown"));
+    const fact = (icon, label, detail = "") => `<span class="session-fact-icon">${icon}</span><span>${this.escapeHtml(label)}</span>${detail ? `<small>${this.escapeHtml(detail)}</small>` : ""}`;
+    setHtml("detailDevice", fact(Icons.getDeviceArt(device, 18), device, firstEvt.screen ? `(${firstEvt.screen})` : ""));
+    setHtml("detailOs", fact(Icons.getOsIcon(session.os, 16), session.os || "Unknown system"));
+    setHtml("detailBrowser", fact(Icons.getBrowserIcon(session.browser, 16), session.browser || "Unknown browser"));
     setHtml("detailLocale", firstEvt.language ? this.escapeHtml(firstEvt.language) : notCollected);
     setHtml("detailScreen", firstEvt.screen ? this.escapeHtml(firstEvt.screen) : notCollected);
     setHtml("detailViewport", firstEvt.viewport ? this.escapeHtml(firstEvt.viewport) : notCollected);
@@ -981,10 +1167,11 @@ const SessionsPage = {
       const visitEvents = chronologicalEvents.filter((evt) => (evt.session_id || sId) === visit.session_id);
       const shown = visitEvents.filter((evt) => this.eventMatchesSearch(evt, query));
       if (shown.length === 0) return;
-      const steps = (newestFirst ? [...shown].reverse() : shown)
-        .map((evt) => this.journeyStep(evt, visitEvents, visit))
-        .join("");
-      html += `<section class="visit-block">${this.visitHeader(visit)}<ol class="visit-steps">${steps}</ol></section>`;
+      // Steps are numbered in the order they happened, whichever order they are listed in.
+      const ordered = (newestFirst ? [...shown].reverse() : shown).map((evt) => this.journeyStep(evt, visitEvents, visit, visitEvents.indexOf(evt) + 2));
+      const arrival = query ? "" : this.arrivalStep(visit, visitEvents[0]);
+      const steps = (newestFirst ? [...ordered, arrival] : [arrival, ...ordered]).join("");
+      html += `<section class="visit-block">${this.visitHeader(visit)}<div class="journey-steps-container visit-steps">${steps}</div></section>`;
     });
 
     if (html === "") {
@@ -998,17 +1185,14 @@ const SessionsPage = {
     journeyContainer.innerHTML = html;
   },
 
-  /** The date and time a visit started, which separates it from the visitor's other visits. */
+  /** The date a visit started, as a band across the log, with its length and counts. */
   visitHeader(visit) {
     const date = this.parseTimestamp(visit.started_at);
-    const when = date
-      ? `${date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${TimeFormat.time(date)}`
-      : "";
+    const when = date ? date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" }) : "";
     const pages = Number(visit.pageview_count) || 0;
     const events = Number(visit.event_count) || 0;
     const details = [
       visit.duration_label,
-      visit.referrer || "Direct",
       `${pages} page${pages === 1 ? "" : "s"}`,
       `${events} event${events === 1 ? "" : "s"}`,
     ].filter(Boolean);
@@ -1020,18 +1204,79 @@ const SessionsPage = {
     `;
   },
 
-  /** One line per event: time, what happened, its properties and the time spent on it. */
-  journeyStep(evt, visitEvents, visit) {
+  /**
+   * One step of a visit, laid out like the Events stream: its number on a rail, its icon,
+   * name and page, the time on the right, then what came with it and its properties.
+   */
+  stepMarkup({ kind, number, verb = "", title, subtitle = "", amount = "", time = "", timeTitle = "", meta = [], properties = [] }) {
+    const id = `stepProps_${kind}_${number}_${Math.random().toString(36).slice(2, 8)}`;
+    const toggle = properties.length
+      ? `<button type="button" class="btn-step-props" aria-expanded="false" aria-controls="${id}" onclick="SessionsPage.toggleStepProps(this)">
+          <span class="props-text">Properties (${properties.length})</span>
+          <span class="props-chevron">${Icons.get("chevron-down", { size: 12 })}</span>
+        </button>`
+      : "";
+    const metaRow = meta.length || toggle ? `<div class="journey-step-meta-row">${meta.join("")}${toggle}</div>` : "";
+    const table = properties.length
+      ? `<div class="step-props-card" id="${id}" hidden><div class="props-table">${properties.map(([key, value]) => `
+          <div class="props-row"><span class="props-key font-mono">${this.escapeHtml(key)}</span><span class="props-val font-mono">${this.escapeHtml(value)}</span></div>`).join("")}
+        </div></div>`
+      : "";
+    return `
+      <div class="journey-step-item is-${kind}">
+        <div class="journey-step-left">
+          <div class="journey-step-circle" aria-hidden="true">${Icons.stepIcon(kind, 14)}</div>
+          <div class="journey-step-line"></div>
+        </div>
+        <div class="journey-step-content">
+          <div class="journey-step-top">
+            <div class="journey-step-title-wrap">
+              ${verb ? `<span class="journey-step-verb">${verb}</span>` : ""}<span class="journey-step-path">${title}</span>
+              ${amount ? `<span class="journey-step-amount">${this.escapeHtml(amount)}</span>` : ""}
+              ${subtitle ? `<span class="journey-step-subtitle font-mono">${subtitle}</span>` : ""}
+            </div>
+            <span class="journey-step-time" title="${this.escapeHtml(timeTitle)}">${this.escapeHtml(time)}</span>
+          </div>
+          ${metaRow}
+          ${table}
+        </div>
+      </div>`;
+  },
+
+  metaItem(icon, text, title = "") {
+    return `<span class="journey-step-dur"${title ? ` title="${this.escapeHtml(title)}"` : ""}>${icon}<span>${text}</span></span>`;
+  },
+
+  /** How a visit began: the source the visitor came from and the page they landed on. */
+  arrivalStep(visit, firstEvent) {
+    const source = visit.source || {};
+    const data = firstEvent?.data || {};
+    const date = this.parseTimestamp(visit.started_at);
+    const direct = source.category === "direct" || !source.name;
+    const utm = { campaign: data.utm_campaign || data.utm?.utm_campaign, medium: data.utm_medium || data.utm?.utm_medium };
+    const meta = [
+      direct ? "" : this.metaItem(Icons.get("link", { size: 12, color: "#64748b" }), this.escapeHtml(source.domain || source.name)),
+      utm.medium ? this.metaItem(Icons.get("tag", { size: 12, color: "#64748b" }), this.escapeHtml(utm.medium), "UTM medium") : "",
+      utm.campaign ? this.metaItem(Icons.get("tag", { size: 12, color: "#64748b" }), this.escapeHtml(utm.campaign), "UTM campaign") : "",
+    ].filter(Boolean);
+    return this.stepMarkup({
+      kind: "arrival",
+      number: 1,
+      title: direct ? "Came directly" : `Came from ${this.escapeHtml(source.name)}`,
+      subtitle: this.escapeHtml(visit.entry_page || "/"),
+      time: date ? TimeFormat.time(date) : "",
+      timeTitle: date ? TimeFormat.time(date, { seconds: true }) : "",
+      meta,
+    });
+  },
+
+  /** A page seen, an event or a purchase, with the time spent until the next step. */
+  journeyStep(evt, visitEvents, visit, number) {
     const isPageview = evt.name === "pageview";
     const data = evt.data && typeof evt.data === "object" ? evt.data : {};
     const amount = Number(data._ml_revenue);
     const isPurchase = !isPageview && amount > 0;
-    const title = isPageview ? data.path || "/" : evt.name;
-    const context = isPageview ? data.title || "" : data.path || "";
     const date = this.parseTimestamp(evt.timestamp);
-    const time = date
-      ? TimeFormat.time(date, { seconds: true })
-      : evt.timestamp;
     const duration = this.formatStepDuration(visitEvents, visitEvents.indexOf(evt), visit);
 
     const properties = isPageview
@@ -1039,41 +1284,26 @@ const SessionsPage = {
       : Object.keys(data)
           .filter((key) => !this.CONTEXT_KEYS.has(key) && data[key] !== null && data[key] !== undefined && data[key] !== "")
           .map((key) => [key, typeof data[key] === "object" ? JSON.stringify(data[key]) : String(data[key])]);
-    const propertiesToggle = properties.length
-      ? `<button type="button" class="btn-step-props" aria-expanded="false" onclick="SessionsPage.toggleStepProps(this)">
-          <span class="props-pill">${Icons.get("tag", { size: 11, color: "#475569" })}<span>${properties.length}</span></span>
-          <span class="props-text">Properties</span>
-          <span class="props-chevron">${Icons.get("chevron-down", { size: 12, color: "#64748b" })}</span>
-        </button>`
-      : "";
-    const propertiesCard = properties.length
-      ? `<div class="step-props-card visit-step-props" hidden>
-          <div class="props-table">
-            ${properties
-              .map(([key, value]) => `
-                <div class="props-row">
-                  <span class="props-key font-mono">${this.escapeHtml(key)}</span>
-                  <span class="props-val font-mono">${this.escapeHtml(value)}</span>
-                </div>`)
-              .join("")}
-          </div>
-        </div>`
-      : "";
+    const title = isPageview
+      ? this.pageLink(data, data.path || "/", "journey-step-link")
+      : this.escapeHtml(evt.name);
+    const subtitle = isPageview
+      ? this.escapeHtml(data.title || "")
+      : data.path ? this.pageLink(data, data.path, "journey-step-link") : "";
+    const meta = [this.metaItem(Icons.get("clock", { size: 12, color: "#64748b" }), this.escapeHtml(duration), "Time until the next step")];
 
-    return `
-      <li class="visit-step ${isPageview ? "is-pageview" : "is-event"}${isPurchase ? " is-purchase" : ""}">
-        <span class="visit-step-time">${this.escapeHtml(time)}</span>
-        <span class="visit-step-icon">${Icons.get(isPageview ? "file-text" : isPurchase ? "banknote" : "zap", { size: 14 })}</span>
-        <div class="visit-step-main">
-          ${isPageview ? this.pageLink(data, title, "visit-step-title") : `<span class="visit-step-title">${this.escapeHtml(title)}</span>`}
-          ${isPurchase ? `<span class="visit-step-amount">${this.escapeHtml(RevenuePage.money(amount, typeof data.currency === "string" ? data.currency.toUpperCase() : null))}</span>` : ""}
-          ${context ? (isPageview ? `<span class="visit-step-context">${this.escapeHtml(context)}</span>` : this.pageLink(data, context, "visit-step-context")) : ""}
-          ${propertiesToggle}
-        </div>
-        <span class="visit-step-duration" title="Time until the next event">${duration}</span>
-        ${propertiesCard}
-      </li>
-    `;
+    return this.stepMarkup({
+      kind: isPageview ? "pageview" : isPurchase ? "purchase" : "event",
+      number,
+      verb: isPageview ? "Viewed page" : isPurchase ? "Paid with" : "Triggered event",
+      title,
+      subtitle,
+      amount: isPurchase ? RevenuePage.money(amount, typeof data.currency === "string" ? data.currency.toUpperCase() : null) : "",
+      time: date ? TimeFormat.time(date) : evt.timestamp,
+      timeTitle: date ? TimeFormat.time(date, { seconds: true }) : "",
+      meta,
+      properties,
+    });
   },
 
   /** "2 visits" on a visitor's card, when they came more than once. */
@@ -1191,7 +1421,7 @@ const SessionsPage = {
   },
 
   toggleStepProps(button) {
-    const card = button.closest(".visit-step")?.querySelector(".visit-step-props");
+    const card = document.getElementById(button.getAttribute("aria-controls"));
     if (!card) return;
     card.hidden = !card.hidden;
     button.classList.toggle("active", !card.hidden);

@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="Petitstats">
-  <!-- Light analytics mark: designed to sit naturally in the dashboard's neutral UI. -->
-  <rect x="1" y="1" width="30" height="30" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
-  <path d="M7 23.5V18.5C7 17.672 7.672 17 8.5 17H9.5C10.328 17 11 17.672 11 18.5V23.5H7Z" fill="#93C5FD"/>
-  <path d="M13 23.5V13.5C13 12.672 13.672 12 14.5 12H15.5C16.328 12 17 12.672 17 13.5V23.5H13Z" fill="#60A5FA"/>
-  <path d="M19 23.5V8.5C19 7.672 19.672 7 20.5 7H21.5C22.328 7 23 7.672 23 8.5V23.5H19Z" fill="#2563EB"/>
-  <path d="M7.5 15.5L12.5 11.5L16 13.5L23.5 7" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="23.5" cy="7" r="2" fill="#FFF" stroke="#1D4ED8" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Petitstats">
+  <defs>
+    <linearGradient id="petitstats-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3240"/><stop offset="1" stop-color="#0f131a"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#petitstats-bg)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="15.25" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>
+  <!-- A "p" whose bowl is a donut chart, a quarter of it in blue. -->
+  <rect x="17" y="17" width="8" height="34" rx="4" fill="#fff"/>
+  <circle cx="34" cy="28" r="10" stroke="#fff" stroke-width="8"/>
+  <path d="M34 18a10 10 0 0 1 10 10" stroke="#4c8dff" stroke-width="8"/>
 </svg>

@@ -19,7 +19,8 @@ const EventsPage = {
   requestId: 0,
   // How many series the chart plots when no event is selected.
   TOP_SERIES: 8,
-  PALETTE: ["#f59e0b", "#2563eb", "#8b5cf6", "#10b981", "#ef4444", "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#6366f1"],
+  // Twelve hues far enough apart to tell lines apart.
+  PALETTE: ["#f59e0b", "#2563eb", "#8b5cf6", "#10b981", "#ef4444", "#06b6d4", "#ec4899", "#84cc16", "#f97316", "#0d9488", "#64748b", "#ca8a04"],
 
   // ── Init ────────────────────────────────────────────────────────────────
 
@@ -79,6 +80,25 @@ const EventsPage = {
       const row = event.target.closest?.("tr[data-event]");
       if (row) this.toggleEvent(row.dataset.event);
     });
+    // Rows of the "View all" window select their event as well, and close it.
+    document.getElementById("listModalBody")?.addEventListener("click", (event) => {
+      const row = event.target.closest?.("[data-trend-event]");
+      if (!row) return;
+      document.getElementById("listModal")?.classList.remove("active");
+      this.toggleEvent(row.dataset.trendEvent);
+    });
+    const trends = document.getElementById("eventsTrends");
+    trends?.addEventListener("click", (event) => {
+      const row = event.target.closest?.("[data-trend-event]");
+      if (row) this.toggleEvent(row.dataset.trendEvent);
+    });
+    trends?.addEventListener("keydown", (event) => {
+      const row = event.target.closest?.("[data-trend-event]");
+      if (row && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        this.toggleEvent(row.dataset.trendEvent);
+      }
+    });
     body?.addEventListener("keydown", (event) => {
       const row = event.target.closest?.("tr[data-event]");
       if (row && (event.key === "Enter" || event.key === " ")) {
@@ -131,11 +151,23 @@ const EventsPage = {
     return `${names[0]} + ${names.length - 1} more`;
   },
 
-  /** Selected events get distinct colors in selection order; otherwise colors follow the ranking. */
+  /**
+   * The color of an event comes from its name (a hash of it), so it stays the same in the
+   * table, on the chart and from one visit to the next, whatever is selected or ranked first.
+   */
   colorFor(name) {
-    const selectedIndex = [...this.selected].indexOf(name);
-    const index = selectedIndex >= 0 ? selectedIndex : this.types.findIndex((type) => type.name === name);
-    return this.PALETTE[(index < 0 ? 0 : index) % this.PALETTE.length];
+    let hash = 2166136261;
+    for (const char of String(name)) {
+      hash ^= char.codePointAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    // Mixed once more, so that close names ("signup", "signups") land far apart in the palette.
+    hash ^= hash >>> 16;
+    hash = Math.imul(hash, 0x85ebca6b);
+    hash ^= hash >>> 13;
+    hash = Math.imul(hash, 0xc2b2ae35);
+    hash ^= hash >>> 16;
+    return this.PALETTE[(hash >>> 0) % this.PALETTE.length];
   },
 
   // ── Data loading ─────────────────────────────────────────────────────────
@@ -157,6 +189,7 @@ const EventsPage = {
       if (requestId !== this.requestId) return;
       this.types = data.types || [];
       this.renderSelectionHead();
+      this.renderTrends();
       this.renderInsights(data.summary || { events: data.total || 0, visitors: 0, sessions: 0, previous: null }, this.types);
       this.renderTrend(data.chart_data || [], data.series || []);
       this.renderBreakdown();
@@ -180,20 +213,52 @@ const EventsPage = {
     const stream = document.getElementById("eventsStreamTitle");
     if (title) title.textContent = this.selectionTitle();
     if (reset) reset.hidden = this.selected.size === 0;
-    if (stream) stream.textContent = this.selected.size ? `Event stream · ${this.selectionTitle()}` : "Real-Time Event Stream";
+    if (stream) stream.textContent = this.selected.size ? `Latest events · ${this.selectionTitle()}` : "Latest events";
   },
 
   /** Change against the previous period, or "" when there is nothing to compare with. */
   deltaBadge(current, previous) {
     if (previous === null || previous === undefined) return "";
     if (previous === 0) {
-      return current > 0 ? '<span class="event-delta event-delta-up">New</span>' : '<span class="event-delta">—</span>';
+      return current > 0 ? '<span class="acq-change is-up">New</span>' : '<span class="acq-change">–</span>';
     }
-    const change = ((current - previous) / previous) * 100;
-    const rounded = Math.abs(change) < 10 ? change.toFixed(1) : Math.round(change).toString();
-    if (Number(rounded) === 0) return '<span class="event-delta">0%</span>';
+    const change = Math.round(((current - previous) / previous) * 100);
+    if (change === 0) return '<span class="acq-change">0 %</span>';
     const up = change > 0;
-    return `<span class="event-delta ${up ? "event-delta-up" : "event-delta-down"}" title="vs previous period">${up ? "+" : ""}${rounded}%</span>`;
+    return `<span class="acq-change ${up ? "is-up" : "is-down"}" title="${Number(previous).toLocaleString()} in the previous period">${up ? "↑" : "↓"} ${Math.abs(change)} %</span>`;
+  },
+
+  /** What the period is compared with, said plainly. */
+  usual() {
+    return AcquisitionPage.usual.call({ range: this.filters.range });
+  },
+
+  /** Two cards: the events that happen more often than usual, and those that happen less. */
+  renderTrends() {
+    const box = document.getElementById("eventsTrends");
+    if (!box) return;
+    const types = this.types.filter((t) => t.previous_count !== null && t.previous_count !== undefined && Math.max(t.count, t.previous_count) >= 5);
+    if (this.filters.range === "all" || !this.types.length) {
+      box.innerHTML = "";
+      return;
+    }
+    const ratio = (t) => (t.previous_count ? (t.count - t.previous_count) / t.previous_count : Infinity);
+    const moving = (sign) => types
+      .filter((t) => (sign > 0 ? ratio(t) >= 0.1 : ratio(t) <= -0.1))
+      .sort((a, b) => sign * ((b.count - b.previous_count) - (a.count - a.previous_count)));
+    const card = (rows, sign) => {
+      const title = rows.length
+        ? `${rows.length} event${rows.length === 1 ? "" : "s"} happened ${sign > 0 ? "more" : "less"} than ${this.usual()}`
+        : `No event happened ${sign > 0 ? "more" : "less"} than ${this.usual()}`;
+      return AcquisitionPage.listCard(sign > 0 ? "events-rising" : "events-falling", title, rows, (t) => `
+        <li class="is-clickable${this.selected.has(t.name) ? " is-selected" : ""}" data-trend-event="${this.esc(t.name)}" role="button" tabindex="0" title="See only ${this.esc(t.name)}">
+          <span class="acq-page">${this.esc(t.name)}</span>
+          <span class="acq-figures"><span class="acq-muted">${t.previous_count.toLocaleString()} → ${t.count.toLocaleString()}</span>${this.deltaBadge(t.count, t.previous_count)}</span>
+        </li>`);
+    };
+    box.innerHTML = `
+      <h2 class="acq-section-title">Compared with ${this.usual()}</h2>
+      <div class="acq-two">${card(moving(1), 1)}${card(moving(-1), -1)}</div>`;
   },
 
   renderInsights(summary, types) {
@@ -221,28 +286,37 @@ const EventsPage = {
       </div>`).join("");
   },
 
+  /**
+   * One curve: all the events together, or each selected event on its own,
+   * so that the chart answers one question at a time.
+   */
   renderTrend(points, series) {
-    // Selected events, or the most frequent ones: 100+ overlapping lines are unreadable.
-    const plotted = this.selected.size
-      ? series.filter((item) => this.selected.has(item.name))
-      : series.slice(0, this.TOP_SERIES);
-    this.trendChart.seriesConfig = Object.fromEntries(series.map((item) => [item.key, {
+    const legend = document.getElementById("eventsTrendLegend");
+    if (!this.selected.size) {
+      this.trendChart.seriesConfig = {
+        events: {
+          key: "events", label: "Events", singular: "event", color: "#f59e0b",
+          gradientStart: "rgba(245, 158, 11, 0.22)", gradientEnd: "rgba(245, 158, 11, 0.02)", lineWidth: 2.5,
+        },
+      };
+      const totals = points.map((point) => ({ ...point, events: series.reduce((sum, item) => sum + (Number(point[item.key]) || 0), 0) }));
+      this.trendChart?.setData(totals, ["events"]);
+      if (legend) legend.innerHTML = "";
+      return;
+    }
+    const plotted = series.filter((item) => this.selected.has(item.name));
+    this.trendChart.seriesConfig = Object.fromEntries(plotted.map((item) => [item.key, {
       key: item.key, label: item.name, singular: "event", color: this.colorFor(item.name),
       gradientStart: "rgba(255, 255, 255, 0)", gradientEnd: "rgba(255, 255, 255, 0)", lineWidth: 2.4,
     }]));
     this.trendChart?.setData(points, plotted.map((item) => item.key));
-
-    const legend = document.getElementById("eventsTrendLegend");
-    if (!legend) return;
-    const chips = plotted.map((item) => `
-      <span class="chart-metric-indicator">
-        <span class="metric-color-dot" style="background:${this.colorFor(item.name)}"></span>
-        <span class="metric-name">${this.esc(item.name)}</span>
-      </span>`).join("");
-    const note = !this.selected.size && series.length > plotted.length
-      ? `<span class="events-trend-note">Top ${plotted.length} of ${series.length} events · select events below to compare others</span>`
-      : "";
-    legend.innerHTML = chips + note || '<span class="events-trend-note">No events in this period</span>';
+    if (legend) {
+      legend.innerHTML = plotted.map((item) => `
+        <span class="chart-metric-indicator">
+          <span class="metric-color-dot" style="background:${this.colorFor(item.name)}"></span>
+          <span class="metric-name">${this.esc(item.name)}</span>
+        </span>`).join("");
+    }
   },
 
   renderBreakdown() {
@@ -321,15 +395,17 @@ const EventsPage = {
       "referrer",
       "search",
       "hash",
+      "_ml_revenue",
     ]);
 
     const rows = events
       .map((e, idx) => {
         const d = e.data || {};
         const isPv = e.name === "pageview";
-        const iconSvg = isPv
-          ? Icons.get("file-text", { size: 15, color: "#f59e0b" })
-          : Icons.get("zap", { size: 15, color: "#f59e0b" });
+        const amount = Number(d._ml_revenue);
+        const isPurchase = !isPv && amount > 0;
+        const kind = isPv ? "pageview" : isPurchase ? "purchase" : "event";
+        const iconSvg = Icons.stepIcon(kind, 14);
         const title = isPv ? d.path || "/" : e.name;
         const subtitle = isPv ? d.title || "" : d.path || "";
         const shortSession = (e.session_id || "").substring(0, 8);
@@ -376,16 +452,16 @@ const EventsPage = {
           .join("");
 
         return `
-                <div class="journey-step-item">
+                <div class="journey-step-item is-${kind}">
                     <div class="journey-step-left">
-                        <div class="journey-step-circle">${idx + 1}</div>
+                        <div class="journey-step-circle" aria-hidden="true">${iconSvg}</div>
                         <div class="journey-step-line"></div>
                     </div>
                     <div class="journey-step-content">
                         <div class="journey-step-top">
                             <div class="journey-step-title-wrap">
-                                <span class="journey-step-icon">${iconSvg}</span>
                                 <span class="journey-step-path">${this.esc(title)}</span>
+                                ${isPurchase ? `<span class="journey-step-amount">${this.esc(RevenuePage.money(amount, typeof d.currency === "string" ? d.currency.toUpperCase() : null))}</span>` : ""}
                                 ${subtitle ? `<span class="journey-step-subtitle font-mono">${this.esc(subtitle)}</span>` : ""}
                             </div>
                             <span class="journey-step-time" title="${e.timestamp}">${e.time_ago || e.timestamp}</span>

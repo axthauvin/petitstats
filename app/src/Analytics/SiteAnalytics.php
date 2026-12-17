@@ -157,7 +157,13 @@ final class SiteAnalytics
      */
     public function acquisition(): array
     {
-        return (new AcquisitionReport($this->query))->get();
+        return (new AcquisitionReport($this->query, new RevenueReport($this->query, $this->summary)))->get();
+    }
+
+    /** The currency the revenue of the period is counted in, null without any order. */
+    public function revenueCurrency(): ?string
+    {
+        return (new RevenueReport($this->query, $this->summary))->bySession($this->period->startText())['currency'];
     }
 
     /** @see RevenueReport::get() */

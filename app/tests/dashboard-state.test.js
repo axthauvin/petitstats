@@ -107,6 +107,7 @@ function loadEvents() {
       getCountryFlag: () => '',
       getBrowserIcon: () => '',
       getOsIcon: () => '',
+      stepIcon: () => '',
     },
   };
   context.window.document = context.document;
@@ -124,15 +125,15 @@ test('events key figures compare the selection with the previous period', () => 
   for (const label of ['Events', 'Unique visitors', 'Sessions', 'Event types']) {
     assert.ok(html.includes(label), `must include ${label}`);
   }
-  assert.ok(html.includes('event-delta-up" title="vs previous period">+20%'), 'events grew by 20%');
-  assert.ok(html.includes('event-delta-down" title="vs previous period">-20%'), 'visitors dropped by 20%');
-  assert.ok(html.includes('class="event-delta">0%'), 'sessions did not change');
+  assert.ok(html.includes('acq-change is-up') && html.includes('↑ 20 %'), 'events grew by 20%');
+  assert.ok(html.includes('acq-change is-down') && html.includes('↓ 20 %'), 'visitors dropped by 20%');
+  assert.ok(html.includes('class="acq-change">0 %'), 'sessions did not change');
 
   EventsPage.selected = new Set(['CV Upload']);
   EventsPage.renderInsights({ events: 120, visitors: 40, sessions: 50, previous: null }, types);
   const focused = getEl('eventInsightsStrip').innerHTML;
   assert.ok(focused.includes('Events per visitor') && focused.includes('3.0'), 'a selection shows events per visitor');
-  assert.ok(!focused.includes('event-delta'), 'all-time ranges have nothing to compare with');
+  assert.ok(!focused.includes('acq-change'), 'all-time ranges have nothing to compare with');
 });
 
 test('clicking events focuses on one, then adds and removes others', () => {
@@ -164,7 +165,7 @@ test('events breakdown highlights the selection and computes shares', () => {
   assert.match(html, /data-event="purchase" class="events-breakdown-row is-selected is-last-pinned"/);
   assert.ok(html.indexOf('"purchase"') < html.indexOf('"signup"'), 'the selected event moves above more frequent ones');
   assert.ok(html.includes('75.0%') && html.includes('25.0%'), 'shares of all events');
-  assert.ok(html.includes('+50%') && html.includes('>New<'), 'change vs previous period');
+  assert.ok(html.includes('↑ 50 %') && html.includes('>New<'), 'change vs previous period');
 
   EventsPage.selected = new Set();
   EventsPage.breakdownQuery = 'zzz';
@@ -185,12 +186,16 @@ test('selected events are pinned on top, even beyond the row limit or the search
   assert.match(getEl('eventsBreakdownFooter').textContent, /^1 selected · showing 10 of 11 other events$/);
 });
 
-test('selected events never share a color, even when far apart in the ranking', () => {
+test('an event keeps the color of its name, whatever is selected or ranked first', () => {
   const { EventsPage } = loadEvents();
   EventsPage.types = Array.from({ length: 40 }, (_, i) => ({ name: `event_${i}`, count: 100 - i }));
-  assert.equal(EventsPage.colorFor('event_20'), EventsPage.colorFor('event_30'), 'the palette cycles every 10 events');
+  const before = EventsPage.colorFor('event_20');
+  assert.ok(EventsPage.PALETTE.includes(before), 'a color of the palette');
   EventsPage.selected = new Set(['event_30', 'event_20']);
-  assert.notEqual(EventsPage.colorFor('event_20'), EventsPage.colorFor('event_30'));
+  EventsPage.types.reverse();
+  assert.equal(EventsPage.colorFor('event_20'), before, 'the color depends on the name only, not on the selection or the ranking');
+  const colors = new Set(EventsPage.types.map((type) => EventsPage.colorFor(type.name)));
+  assert.ok(colors.size > 5, 'names spread over the palette');
 });
 
 test('events timeline does not use inline padding styles', () => {

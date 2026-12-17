@@ -215,15 +215,18 @@ try {
     $page = max(1, (int) ($_GET['page'] ?? 1));
     $offset = ($page - 1) * $limit;
 
-    // An hour of the day (UTC), to see the visitors active during it: only with a day.
+    // Hours of the day (UTC), to see the visitors active during them: only with a day.
+    // `hour` is the first one, `hours` how many follow it (one by default).
     $hourParam = $_GET['hour'] ?? '';
     $hour = null;
+    $hourSpan = 1;
     $isDay = $day !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $day);
     if ($isDay) {
         $startDateStr = $day . ' 00:00:00';
         $endDateStr = $day . ' 23:59:59';
         if (is_string($hourParam) && preg_match('/^\d{1,2}$/', $hourParam) && (int) $hourParam <= 23) {
             $hour = (int) $hourParam;
+            $hourSpan = max(1, min(24 - $hour, (int) ($_GET['hours'] ?? 1)));
         }
     } else {
         $period = Period::fromRequest($_GET);
@@ -237,14 +240,47 @@ try {
         ':end_date' => $endDateStr,
     ];
 
+    // Events the visitors did: any or all of the chosen ones, and at least so many of them
+    // (of any custom event when none is chosen). `event_name` is the single event of a chart point.
+    $eventNames = [];
+    foreach ((array) ($_GET['events'] ?? []) as $name) {
+        if (is_string($name) && trim($name) !== '') {
+            $eventNames[trim($name)] = true;
+        }
+    }
     if ($eventName !== '' && $eventName !== 'all') {
+        $eventNames[$eventName] = true;
+    }
+    $eventNames = array_slice(array_keys($eventNames), 0, 20);
+    $matchAll = ($_GET['events_match'] ?? '') === 'all' && count($eventNames) > 1;
+    $minEvents = max(0, min(10000, (int) ($_GET['min_events'] ?? 0)));
+    if ($eventNames || $minEvents > 0) {
+        $nameExpr = "json_extract(sub_ua.action, '$.name')";
+        if ($eventNames) {
+            $placeholders = [];
+            foreach ($eventNames as $i => $name) {
+                $placeholders[] = ':event_' . $i;
+                $params[':event_' . $i] = $name;
+            }
+            $nameCondition = "{$nameExpr} IN (" . implode(', ', $placeholders) . ')';
+        } else {
+            $nameCondition = "{$nameExpr} NOT IN ('pageview', '_ml_engaged')";
+        }
+        // Counts are written in the query: every parameter is bound as text.
+        $having = [];
+        if ($matchAll) {
+            $having[] = "COUNT(DISTINCT {$nameExpr}) = " . count($eventNames);
+        }
+        if ($minEvents > 0) {
+            $having[] = 'COUNT(*) >= ' . $minEvents;
+        }
         $where[] = "session_id IN (
-            SELECT DISTINCT sub_ua.session_id 
-            FROM user_activity sub_ua 
-            WHERE json_extract(sub_ua.action, '$.name') = :event_name
+            SELECT sub_ua.session_id
+            FROM user_activity sub_ua
+            WHERE {$nameCondition}
               AND sub_ua.timestamp >= :start_date AND sub_ua.timestamp <= :end_date
+            GROUP BY sub_ua.session_id" . ($having ? "\n            HAVING " . implode(' AND ', $having) : '') . "
         )";
-        $params[':event_name'] = $eventName;
     }
 
     // Pages and events matching a search, offered as precise filters while typing.
@@ -328,10 +364,10 @@ try {
         }
     }
 
-    // The filters above match the visits of the whole day; the list keeps the visitors active during the hour.
+    // The filters above match the visits of the whole day; the list keeps the visitors active during the hours.
     $listEndStr = $endDateStr;
     if ($hour !== null) {
-        $listEndStr = sprintf('%s %02d:59:59', $day, $hour);
+        $listEndStr = sprintf('%s %02d:59:59', $day, $hour + $hourSpan - 1);
         $where[] = 'timestamp >= :slot_start AND timestamp <= :slot_end';
         $params[':slot_start'] = sprintf('%s %02d:00:00', $day, $hour);
         $params[':slot_end'] = $listEndStr;
@@ -504,11 +540,12 @@ try {
 
     // Fetch distinct event names for the filter dropdown
     $evtTypesStmt = $db->prepare("
-        SELECT json_extract(action, '$.name') as name, COUNT(*) as count 
-        FROM user_activity 
+        SELECT json_extract(action, '$.name') as name, COUNT(*) as count, COUNT(DISTINCT session_id) as sessions
+        FROM user_activity
         WHERE timestamp >= :start_date AND timestamp <= :end_date
-        GROUP BY name 
-        ORDER BY count DESC
+          AND json_extract(action, '$.name') NOT IN ('pageview', '_ml_engaged')
+        GROUP BY name
+        ORDER BY sessions DESC, count DESC
     ");
     $evtTypesStmt->bindValue(':start_date', $startDateStr, SQLITE3_TEXT);
     $evtTypesStmt->bindValue(':end_date', $endDateStr, SQLITE3_TEXT);
@@ -519,6 +556,7 @@ try {
             $availableEvents[] = [
                 'name' => $er['name'],
                 'count' => (int) $er['count'],
+                'sessions' => (int) $er['sessions'],
             ];
         }
     }
@@ -532,6 +570,7 @@ try {
         'total_pages' => max(1, (int) ceil($totalVisitors / $limit)),
         'available_events' => $availableEvents,
         'hour' => $hour,
+        'hours' => $hour === null ? null : $hourSpan,
         'hourly' => $hourly,
     ], JSON_UNESCAPED_SLASHES);
 

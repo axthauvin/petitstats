@@ -7,42 +7,90 @@ namespace Petitstats\Analytics\Reports;
 use Petitstats\Analytics\ReportQuery;
 use Petitstats\Analytics\TrafficSource;
 
-/** How visits start and end: sources, campaigns, channels, landing and exit pages. */
+/**
+ * How visits start and end: sources, campaigns, channels, landing and exit pages,
+ * each with the visits of the previous period (to tell what grows) and the money
+ * the visits brought in (to tell where the paying visitors come from).
+ */
 final class AcquisitionReport
 {
-    public function __construct(private readonly ReportQuery $query) {}
+    public const REPORTS = ['sources', 'mediums', 'campaigns', 'contents', 'terms', 'channels', 'landing_pages', 'exit_pages'];
+
+    public function __construct(
+        private readonly ReportQuery $query,
+        private readonly ?RevenueReport $revenue = null,
+    ) {}
 
     /**
-     * Sessions per source, medium, campaign, channel, landing and exit page.
-     * Each session is attributed from its first pageview (exit page: its last).
+     * Visits per source, medium, campaign, channel, landing and exit page, most first.
+     * Each visit is attributed from its first pageview (exit page: its last), and
+     * counted in the period its first pageview falls in. `revenue`, `orders` and
+     * `paying_sessions` cover the orders made during the period.
      *
-     * @return array<string, list<array{name: string, sessions: int}>>
+     * @return array<string, list<array{name: string, sessions: int, previous_sessions: ?int, revenue: float, orders: int, paying_sessions: int}>>
      */
     public function get(): array
     {
+        $period = $this->query->period;
+        $hasPrevious = !$period->isAll();
+        $since = $hasPrevious ? gmdate('Y-m-d H:i:s', $period->previousStart()) : $period->startText();
         $rows = $this->query->rows(
-            "WITH pageviews AS (SELECT session_id, timestamp, id, action, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp,id) AS first_n, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp DESC,id DESC) AS last_n FROM user_activity WHERE timestamp BETWEEN :start AND :end AND json_extract(action,'$.name')='pageview'" . $this->query->condition() . ') SELECT session_id, action, first_n, last_n FROM pageviews WHERE first_n=1 OR last_n=1',
-            [':start' => $this->query->period->startText(), ':end' => $this->query->period->endText()],
+            "WITH pageviews AS (SELECT session_id, timestamp, id, action, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp,id) AS first_n, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY timestamp DESC,id DESC) AS last_n FROM user_activity WHERE timestamp BETWEEN :start AND :end AND json_extract(action,'$.name')='pageview'" . $this->query->condition() . ') SELECT session_id, timestamp, action, first_n, last_n FROM pageviews WHERE first_n=1 OR last_n=1',
+            [':start' => $since, ':end' => $period->endText()],
         );
-        $reports = ['sources' => [],'mediums' => [],'campaigns' => [],'contents' => [],'terms' => [],'channels' => [],'landing_pages' => [],'exit_pages' => []];
-        $inc = function (string $report, string $key) use (&$reports): void {
-            $key = trim($key) ?: '(not set)';
-            $reports[$report][$key] = ($reports[$report][$key] ?? 0) + 1;
-        };
+        $money = $this->revenue?->bySession($period->startText())['sessions'] ?? [];
+
+        /** @var array<string, array{first: ?array<string, mixed>, current: bool, last: string}> $sessions */
+        $sessions = [];
         foreach ($rows as $row) {
-            $data = (json_decode($row['action'], true)['data'] ?? []);
+            $data = json_decode((string) $row['action'], true)['data'] ?? [];
+            $data = is_array($data) ? $data : [];
+            $id = (string) $row['session_id'];
+            $session = $sessions[$id] ?? ['first' => null, 'current' => false, 'last' => '/'];
             if ((int) $row['first_n'] === 1) {
-                foreach (self::attribution($data) as $report => $key) {
-                    $inc($report, $key);
-                }
+                $session['first'] = $data;
+                $session['current'] = strtotime($row['timestamp'] . ' UTC') >= $period->start;
             }
             if ((int) $row['last_n'] === 1) {
-                $inc('exit_pages', (string) ($data['path'] ?? '/'));
+                $session['last'] = (string) ($data['path'] ?? '/');
             }
+            $sessions[$id] = $session;
         }
+
+        $reports = array_fill_keys(self::REPORTS, []);
+        $add = static function (string $report, string $key, bool $current, ?array $paid) use (&$reports): void {
+            $key = trim($key) ?: '(not set)';
+            $reports[$report][$key] ??= ['name' => $key, 'sessions' => 0, 'previous_sessions' => 0, 'revenue' => 0.0, 'orders' => 0, 'paying_sessions' => 0];
+            $row = &$reports[$report][$key];
+            if (!$current) {
+                $row['previous_sessions']++;
+                return;
+            }
+            $row['sessions']++;
+            if ($paid) {
+                $row['revenue'] += $paid['revenue'];
+                $row['orders'] += $paid['orders'];
+                $row['paying_sessions']++;
+            }
+        };
+        foreach ($sessions as $id => $session) {
+            if ($session['first'] === null) {
+                continue;
+            }
+            $paid = $session['current'] ? ($money[$id] ?? null) : null;
+            foreach (self::attribution($session['first']) as $report => $key) {
+                $add($report, $key, $session['current'], $paid);
+            }
+            $add('exit_pages', $session['last'], $session['current'], $paid);
+        }
+
         foreach ($reports as $key => $list) {
-            arsort($list);
-            $reports[$key] = array_map(fn($name, $count) => ['name' => $name,'sessions' => $count], array_keys(array_slice($list, 0, 100, true)), array_values(array_slice($list, 0, 100, true)));
+            // What the period brought first; what only came before it last, to show what faded.
+            usort($list, static fn(array $a, array $b): int => [$b['sessions'], $b['previous_sessions']] <=> [$a['sessions'], $a['previous_sessions']]);
+            $reports[$key] = array_map(
+                static fn(array $row): array => ['revenue' => round($row['revenue'], 2), 'previous_sessions' => $hasPrevious ? $row['previous_sessions'] : null] + $row,
+                array_slice($list, 0, 100),
+            );
         }
         return $reports;
     }

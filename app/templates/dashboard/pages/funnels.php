@@ -10,20 +10,22 @@
         </button>
     </div>
 
-    <div class="analysis-tabs" role="tablist" aria-label="Analysis type">
-        <button class="analysis-tab active" type="button" data-analysis-kind="funnel" role="tab">Funnels</button>
-        <button class="analysis-tab" type="button" data-analysis-kind="goal" role="tab">Goals</button>
-        <button class="analysis-tab" type="button" data-analysis-kind="journey" role="tab">Journeys</button>
-    </div>
-
-    <div class="funnel-layout">
-        <aside class="funnel-list-panel">
-            <div class="funnel-list-heading"><span id="analysisListTitle">Your funnels</span><span id="funnelsCount" class="funnel-count">0</span></div>
+    <!-- The kind of analysis, then each saved one as a shortcut to its card -->
+    <div class="funnel-toolbar">
+        <div class="analysis-tabs chart-metric-toggles" role="tablist" aria-label="Analysis type">
+            <button class="analysis-tab chart-toggle-btn active" type="button" data-analysis-kind="funnel" role="tab">Funnels</button>
+            <button class="analysis-tab chart-toggle-btn" type="button" data-analysis-kind="goal" role="tab">Goals</button>
+            <button class="analysis-tab chart-toggle-btn" type="button" data-analysis-kind="journey" role="tab">Journeys</button>
+        </div>
+        <nav class="funnel-list-panel" aria-labelledby="analysisListTitle">
+            <span class="funnel-list-heading"><span id="analysisListTitle">Your funnels</span><span id="funnelsCount" class="funnel-count">0</span></span>
             <div id="funnelsList" class="funnels-list">
                 <div class="funnel-list-empty">Loading your funnels…</div>
             </div>
-        </aside>
+        </nav>
+    </div>
 
+    <div class="funnel-layout">
         <section id="funnelWorkspace" class="funnel-workspace">
             <div class="analysis-card">
                 <div class="funnel-page-loader" role="status" aria-live="polite">

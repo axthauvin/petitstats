@@ -1,251 +1,433 @@
-.back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: #536076;
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
+/* ==========================================================================
+   Install page: a hero with the one button, then three numbered steps on a
+   rail. Built on the tokens and keys of style.css.
+   ========================================================================== */
+
+.install-page .nav nav a[aria-current="page"] { color: var(--ink); }
+.install-page code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: #eef0f3;
+    color: var(--ink);
+    font: 500 0.88em/1.4 "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
 }
-.back-link i,
-.back-link svg {
-    width: 16px;
-    height: 16px;
-}
+.install-page a code { color: var(--blue); }
+
+/* ── Hero ─────────────────────────────────────────────────────────────── */
 .install-hero {
-    padding: 88px 0 72px;
+    padding: 72px 0 64px;
     text-align: center;
 }
 .install-hero h1 {
     margin: 0 0 18px;
-    font-size: clamp(44px, 5vw, 64px);
-    letter-spacing: -0.035em;
-    line-height: 1.05;
+    font-size: clamp(40px, 5.4vw, 64px);
+    line-height: 1.04;
 }
-.install-hero h1 em {
-    color: var(--blue);
-    font-style: normal;
-}
-.install-hero > p:not(.eyebrow) {
-    max-width: 540px;
-    margin: 0 auto 27px;
+.install-hero h1 em { color: var(--blue); font-style: normal; }
+.install-lead {
+    max-width: 560px;
+    margin: 0 auto 30px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.6;
 }
-.requirements {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    background: #fff;
-    margin: 80px auto;
-}
-.requirements article {
+.install-hero-actions {
     display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.install-hero-actions .button,
+.install-hero-actions .button-secondary {
+    display: inline-flex;
     align-items: center;
-    gap: 15px;
-    padding: 24px 28px;
-    border-right: 1px solid var(--line);
-}
-.requirements article:last-child {
-    border: 0;
-}
-.requirements i,
-.requirements svg {
-    width: 24px;
-    height: 24px;
-    color: var(--blue);
-}
-.requirements strong,
-.requirements span {
-    display: block;
-}
-.requirements strong {
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
     font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
+    text-decoration: none;
 }
-.requirements span {
+.install-hero-actions svg { width: 16px; height: 16px; }
+.needs {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
     color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.4;
-    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 500;
 }
-.requirements span code {
-    font-size: 12px;
-    padding: 1px 4px;
-    background: #f1f5f9;
-    border-radius: 3px;
+.needs li { display: inline-flex; align-items: center; gap: 7px; }
+.needs svg {
+    width: 16px;
+    height: 16px;
+    padding: 2px;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #15803d;
+    stroke-width: 3;
 }
 
-.guide-heading h2 {
-    margin: 0 0 35px;
-    font-size: 42px;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-}
-.guide-grid {
+/* ── Steps on a rail ──────────────────────────────────────────────────── */
+.steps {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 44px;
+    padding-bottom: 24px;
 }
-.guide-card {
+.step {
     position: relative;
-    padding: 30px;
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    background: #fff;
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 48px;
+    scroll-margin-top: 100px;
 }
-.guide-number {
+/* The rail joins each number to the next one */
+.step:not(:last-child)::before {
+    content: "";
     position: absolute;
-    top: 25px;
-    right: 27px;
-    color: #c1c8d4;
-    font:
-        12px "JetBrains Mono",
-        monospace;
+    left: 19px;
+    top: 52px;
+    bottom: -40px;
+    border-left: 2px dashed #d3d7de;
 }
-.guide-card > i,
-.guide-card > svg {
-    width: 24px;
-    height: 24px;
-    color: var(--blue);
-}
-.guide-card h3 {
-    margin: 18px 0 6px;
-    font-size: 22px;
-    letter-spacing: -0.02em;
-}
-.guide-card > p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-.guide-card ol {
+.step-head {
+    position: sticky;
+    top: 104px;
+    align-self: start;
     display: grid;
-    gap: 12px;
-    margin: 22px 0;
-    padding-left: 20px;
-    color: #475569;
-    font-size: 13.5px;
-    line-height: 1.55;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 16px;
 }
-.guide-card li::marker {
-    color: var(--blue);
-    font-weight: 800;
-}
-.guide-card code {
-    padding: 2px 5px;
-    border-radius: 4px;
-    color: #334155;
-    background: #f1f5f9;
-    font:
-        12px "JetBrains Mono",
-        monospace;
-}
-.guide-card pre code {
-    padding: 0;
-    border-radius: 0;
-    color: inherit;
-    background: transparent;
-    font: inherit;
-}
-.guide-card aside {
+.step-num {
     display: grid;
-    gap: 4px;
-    margin-top: 12px;
-    padding: 11px 13px;
-    border-radius: 8px;
-    background: #f5f9ff;
-    color: #475569;
-    font-size: 12.5px;
-    line-height: 1.5;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--ink-key-soft) 0%, var(--ink-key) 100%);
+    box-shadow: var(--shadow-ink);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 650;
 }
-.guide-card aside strong {
-    color: var(--ink);
-    font-size: 12.5px;
+.step-head h2 {
+    margin: 4px 0 6px;
+    font-size: 26px;
+    line-height: 1.15;
 }
-.guide-card pre {
-    margin: 20px 0 0;
-    padding: 14px 16px;
-    border-radius: 8px;
-    background: #182235;
-    color: #dce7fb;
-    font:
-        12.5px/1.55 "JetBrains Mono",
-        monospace;
-}
-.guide-card pre .prompt {
-    color: #99e6c6;
-}
-.after-install {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 25px;
-    margin-bottom: 68px;
-    padding: 39px 45px;
-    border: 1px solid #dbeafe;
-    border-radius: 17px;
-    background: #f5f9ff;
-}
-.after-install h2 {
-    margin: 0 0 6px;
-    font-size: 30px;
-    letter-spacing: -0.025em;
-}
-.after-install p:not(.eyebrow) {
-    max-width: 540px;
+.step-head p {
     margin: 0;
     color: var(--muted);
     font-size: 14.5px;
-    line-height: 1.6;
+    line-height: 1.55;
 }
-.after-install code {
-    font:
-        12.5px "JetBrains Mono",
-        monospace;
-    background: #e2e8f0;
-    padding: 2px 5px;
-    border-radius: 4px;
+.step-body {
+    min-width: 0;
+    padding: 24px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
 }
-@media (max-width: 800px) {
-    .install-hero {
-        padding: 62px 0 48px;
-    }
-    .requirements,
-    .guide-grid {
-        grid-template-columns: 1fr;
-    }
-    .requirements article {
-        border-right: 0;
-        border-bottom: 1px solid var(--line);
-    }
-    .requirements article:last-child {
-        border-bottom: 0;
-    }
-    .guide {
-        padding: 80px 0;
-    }
-    .after-install {
-        align-items: flex-start;
-        flex-direction: column;
-        padding: 30px;
-    }
+
+/* ── 1. Download ──────────────────────────────────────────────────────── */
+.download-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
-@media (max-width: 520px) {
-    .install-hero h1 {
-        font-size: 41px;
-    }
-    .guide-heading h2 {
-        font-size: 34px;
-    }
-    .guide-card {
-        padding: 24px;
-    }
-    .after-install h2 {
-        font-size: 26px;
-    }
+.download-file { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.download-file strong, .download-file span { display: block; }
+.download-file strong { font: 600 14.5px "Geist Mono", ui-monospace, monospace; letter-spacing: -0.01em; }
+.download-file div > span { color: var(--faint); font-size: 13px; }
+.file-icon, .where-icon, .start-icon, .next-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #f3f5f8;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+    color: var(--ink);
+}
+.file-icon svg, .where-icon svg, .start-icon svg, .next-icon svg { width: 20px; height: 20px; }
+.download-row .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+.download-row .button svg { width: 15px; height: 15px; }
+.or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 14px;
+    color: var(--faint);
+    font-size: 12.5px;
+}
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+/* ── Code blocks with a copy key ──────────────────────────────────────── */
+.code {
+    position: relative;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #1b212c 0%, #10141b 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px #0b0e14;
+}
+.code pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    color: #dce3ef;
+    font: 13px/1.7 "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre;
+}
+.code:has(.code-copy) { padding-top: 40px; }
+/* A terminal bar: three dots on the left, the copy key on the right */
+.code:has(.code-copy)::before {
+    content: "";
+    position: absolute;
+    top: 17px;
+    left: 16px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3a4150;
+    box-shadow: 13px 0 0 #3a4150, 26px 0 0 #3a4150;
+}
+.code:has(.code-copy) pre { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.code pre code { padding: 0; background: none; color: inherit; font: inherit; overflow-wrap: normal; }
+.code .p { color: #6ee7b7; user-select: none; }
+.code .t { color: #93c5fd; }
+.code .a { color: #c4b5fd; }
+.code .s { color: #fcd34d; }
+.code-copy {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    font: 600 12px "Geist", sans-serif;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+.code-copy:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.code-copy svg { width: 13px; height: 13px; }
+.code-copy.copied { color: #6ee7b7; }
+
+/* ── 2. Where it runs: tabs made of radio buttons, no script needed ───── */
+.where > input { position: absolute; opacity: 0; pointer-events: none; }
+.where-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 5px;
+    border-radius: 14px;
+    background: #f1f3f6;
+}
+.where-tabs label {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s, color 0.15s;
+}
+.where-tabs label:hover { color: var(--ink); }
+.where-icon { width: 36px; height: 36px; border-radius: 10px; background: #fff; }
+.where-icon svg { width: 18px; height: 18px; }
+.where-text { min-width: 0; }
+.where-text strong, .where-text span { display: block; }
+.where-text strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+.where-text span { font-size: 12.5px; line-height: 1.35; }
+#where-host:checked ~ .where-tabs label[for="where-host"],
+#where-local:checked ~ .where-tabs label[for="where-local"],
+#where-wamp:checked ~ .where-tabs label[for="where-wamp"] {
+    background: #fff;
+    box-shadow: var(--shadow-raised);
+}
+#where-host:checked ~ .where-tabs label[for="where-host"] .where-icon,
+#where-local:checked ~ .where-tabs label[for="where-local"] .where-icon,
+#where-wamp:checked ~ .where-tabs label[for="where-wamp"] .where-icon {
+    background: linear-gradient(180deg, var(--ink-key-soft) 0%, var(--ink-key) 100%);
+    box-shadow: var(--shadow-ink);
+    color: #fff;
+}
+#where-host:focus-visible ~ .where-tabs label[for="where-host"],
+#where-local:focus-visible ~ .where-tabs label[for="where-local"],
+#where-wamp:focus-visible ~ .where-tabs label[for="where-wamp"] {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+.where-panels .rail { display: none; }
+#where-host:checked ~ .where-panels [data-panel="host"],
+#where-local:checked ~ .where-panels [data-panel="local"],
+#where-wamp:checked ~ .where-panels [data-panel="wamp"] { display: grid; }
+
+/* Sub-steps: a thin line with a dot for each */
+.rail {
+    gap: 22px;
+    margin: 26px 0 4px;
+    padding: 0 0 0 4px;
+    list-style: none;
+}
+.rail li {
+    position: relative;
+    padding-left: 30px;
+    min-width: 0;
+}
+.rail li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--blue);
+}
+.rail li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 21px;
+    bottom: -18px;
+    border-left: 2px solid #e5e8ed;
+    transform: translateX(-1px);
+}
+.rail strong { display: block; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.4; }
+.rail p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.rail .code { margin-top: 12px; }
+.notes { display: grid; gap: 8px; margin-top: 10px; }
+.rail .note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f5f6f8;
+    font-size: 13.5px;
+}
+.note b { margin-right: 8px; color: var(--ink); font-weight: 600; }
+.note a { color: var(--blue); font-weight: 500; }
+
+/* ── 3. Start tracking ────────────────────────────────────────────────── */
+.start-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 22px;
+    padding: 0;
+    list-style: none;
+}
+.start-list li {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    padding: 14px;
+    border-radius: 14px;
+    background: #f7f8fa;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+.start-icon { width: 36px; height: 36px; margin-bottom: 10px; border-radius: 10px; background: #fff; }
+.start-icon svg { width: 18px; height: 18px; }
+.start-list strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+.start-list li > span:last-child { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.snippet-label { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+.live-check {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f0fdf6;
+    box-shadow: inset 0 0 0 1px #c9f0dc;
+}
+.live-check p { margin: 0; color: #2b5c45; font-size: 13.5px; line-height: 1.5; }
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #bbecd3;
+    color: #047857;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    animation: live-pulse 2s ease-in-out infinite;
+}
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.06); } }
+
+/* ── What to do next ──────────────────────────────────────────────────── */
+.install-next {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 72px;
+    margin-bottom: 80px;
+}
+.next-card {
+    display: grid;
+    gap: 3px;
+    align-content: start;
+    padding: 22px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+    text-decoration: none;
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+.next-card:hover { box-shadow: var(--shadow-lifted); transform: translateY(-2px); }
+.next-icon { margin-bottom: 12px; }
+.next-card strong { font-size: 15.5px; font-weight: 600; }
+.next-card > span:last-child { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+/* ── Small screens ────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+    .step { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .step-head { position: static; }
+    .step:not(:last-child)::before { display: none; }
+    .start-list, .install-next { grid-template-columns: minmax(0, 1fr); }
+    .start-list li { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; }
+    .start-icon { grid-row: span 2; margin: 0; }
+}
+@media (max-width: 760px) {
+    .install-page .nav nav { display: none; }
+    .install-hero { padding: 44px 0 40px; }
+    .install-lead { font-size: 15px; }
+    .where-tabs { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .where-tabs label { padding: 8px 10px; }
+    .step-body { padding: 18px; border-radius: 16px; }
+    .download-row { flex-direction: column; align-items: stretch; }
+    .download-row .button { justify-content: center; }
+    .live-check { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .steps { gap: 36px; }
 }

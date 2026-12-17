@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta
             name="description"
-            content="Install Petitstats on your local machine or PHP server."
+            content="Install Petitstats in three steps. Download the archive, put it on a PHP server, paste the snippet."
         />
         <title>Install Petitstats</title>
         <link rel="stylesheet" href="style.css" />
@@ -21,207 +21,349 @@
             data-privacy-mode="strict"
         ></script>
     </head>
-    <body>
+    <body class="install-page">
         <header class="nav wrap">
             <a class="brand" href="index.html"
                 ><img src="favicon.svg" alt="" /><span>Petitstats</span></a
             >
-            <a
-                class="back-link"
-                href="index.html"
-                data-petitstats-event="back_to_site_click"
-                data-petitstats-location="install_header"
-                ><i data-lucide="arrow-left"></i>Back to site</a
-            >
-        </header>
-        <main>
-            <section class="install-hero wrap">
-                <h1>Run Petitstats<br /><em>where you want.</em></h1>
-                <p>
-                    Petitstats needs PHP 8.1 or newer with SQLite enabled.
-                    <br />
-                    <strong
-                        >No Node.js runtime or database server is required.
-                    </strong>
-                </p>
-                <a
-                    class="button"
-                    href="https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz"
-                    data-petitstats-event="download_archive"
-                    data-petitstats-location="install_hero"
-                    ><i data-lucide="download"></i>Download petitstats.tar.gz</a
-                >
-            </section>
-
-            <section class="guide wrap">
-                <div class="guide-heading">
-                    <h2>Install in a few steps.</h2>
-                </div>
-                <div class="guide-grid">
-                    <article class="guide-card">
-                        <i data-lucide="server"></i>
-                        <h3>Web server</h3>
-                        <p>For shared hosting, Apache or Nginx.</p>
-                        <ol>
-                            <li>
-                                Download and extract the archive in your web
-                                root.
-                            </li>
-                            <li>
-                                Make sure your web server can write to
-                                <code style="color: var(--blue)"
-                                    >../petitstats-data/</code
-                                >
-                                (outside the web root), or set
-                                <code style="color: var(--blue)"
-                                    >PETITSTATS_DATA_DIR</code
-                                >.
-                            </li>
-                            <li>
-                                Open
-                                <code style="color: var(--blue)"
-                                    >https://your-domain.com/dashboard/</code
-                                >.
-                            </li>
-                            <li>
-                                Create the administrator account, add your site
-                                and copy its tracking snippet.
-                            </li>
-                        </ol>
-                        <aside>
-                            <strong>Apache</strong
-                            ><span
-                                >Keep the included
-                                <code style="color: var(--blue)"
-                                    >.htaccess</code
-                                >
-                                files and enable
-                                <code style="color: var(--blue)"
-                                    >AllowOverride All</code
-                                >.</span
-                            >
-                        </aside>
-                        <aside>
-                            <strong>Nginx</strong
-                            ><span
-                                >Add the
-                                <a href="/docs/operations/#nginx"
-                                    >server rules</a
-                                >
-                                that keep private files hidden.</span
-                            >
-                        </aside>
-                    </article>
-                    <article class="guide-card">
-                        <i data-lucide="laptop"></i>
-                        <h3>Local PHP</h3>
-                        <p>For a quick local installation.</p>
-                        <ol>
-                            <li>
-                                Extract the archive in a folder of your choice.
-                            </li>
-                            <li>Open a terminal in that folder.</li>
-                            <li>Run the command below.</li>
-                            <li>
-                                Visit
-                                <code style="color: var(--blue)"
-                                    >http://localhost:8080/dashboard/</code
-                                >.
-                            </li>
-                        </ol>
-                        <pre><code><span class="prompt">$</span> php -S localhost:8080</code></pre>
-                    </article>
-                    <article class="guide-card">
-                        <i data-lucide="monitor-cog"></i>
-                        <h3>WAMP</h3>
-                        <p>For a local Windows setup.</p>
-                        <ol>
-                            <li>
-                                Confirm PHP 8.1+ and the SQLite extension are
-                                enabled in WAMP.
-                            </li>
-                            <li>
-                                Extract Petitstats into
-                                <code style="color: var(--blue)"
-                                    >C:\wamp64\www\petitstats</code
-                                >.
-                            </li>
-                            <li>Start Apache from the WAMP control panel.</li>
-                            <li>
-                                Visit
-                                <code style="color: var(--blue)"
-                                    >http://localhost/petitstats/dashboard/</code
-                                >.
-                            </li>
-                        </ol>
-                        <aside>
-                            <strong>Tip</strong
-                            ><span
-                                >Apache must be able to write to
-                                <code style="color: var(--blue)"
-                                    >C:\wamp64\www\petitstats-data</code
-                                >, created next to the Petitstats
-                                folder.</span
-                            >
-                        </aside>
-                    </article>
-                </div>
-            </section>
-
-            <section class="requirements wrap" aria-label="Requirements">
-                <article>
-                    <i data-lucide="code-2"></i>
-                    <div>
-                        <strong>PHP 8.1+</strong
-                        ><span>with the sqlite3 and pdo_sqlite extensions enabled</span>
-                    </div>
-                </article>
-                <article>
-                    <i data-lucide="folder-key"></i>
-                    <div>
-                        <strong>Write access</strong
-                        ><span
-                            >for the <code>petitstats-data/</code> folder,
-                            outside the web root</span
-                        >
-                    </div>
-                </article>
-                <article>
-                    <i data-lucide="wifi"></i>
-                    <div>
-                        <strong>HTTPS access</strong
-                        ><span>for the local geolocation database</span>
-                    </div>
-                </article>
-            </section>
-
-            <section class="after-install wrap">
-                <div>
-                    <h2>Add your first website.</h2>
-                    <p>
-                        Once the dashboard is open, create your account, add a
-                        website, then paste its generated tracking snippet into
-                        your site’s
-                        <code>&lt;head&gt;</code>. You can also import
-                        historical events from Umami (with more providers
-                        planned soon) anytime.
-                    </p>
-                    <nav class="docs-links" aria-label="Documentation guides">
-                        <a href="/docs/tracking/">Tracking</a
-                        ><a href="/docs/privacy/">Privacy</a
-                        ><a href="/docs/operations/">Operations</a
-                        ><a href="/docs/importing/">Importing data</a>
-                    </nav>
-                </div>
-                <a
-                    class="button"
+            <nav aria-label="Primary navigation">
+                <a href="index.html#product">Product</a
+                ><a href="index.html#why-petitstats">Why Petitstats</a
+                ><a href="install.html" aria-current="page">Install</a
+                ><a
                     href="/docs/"
                     data-petitstats-event="docs_click"
-                    data-petitstats-location="install_footer_cta"
-                    ><i data-lucide="book-open"></i>Read the documentation</a
+                    data-petitstats-location="nav"
+                    >Docs</a
                 >
+            </nav>
+            <a
+                class="nav-github"
+                href="https://github.com/axthauvin/petitstats"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub repository"
+                data-petitstats-event="github_click"
+                data-petitstats-location="install_nav"
+            >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+                <span>GitHub</span>
+                <i data-lucide="arrow-up-right"></i>
+            </a>
+        </header>
+
+        <main>
+            <!-- Hero: what it takes, and the one button that starts it -->
+            <section class="install-hero wrap">
+                <h1>Install Petitstats<br /><em>in three steps.</em></h1>
+                <p class="install-lead">
+                    Petitstats is a folder of PHP files. It runs on any server
+                    with PHP and SQLite, without Node.js or a database server.
+                </p>
+                <div class="install-hero-actions">
+                    <a
+                        class="button"
+                        href="https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz"
+                        data-petitstats-event="download_archive"
+                        data-petitstats-location="install_hero"
+                        ><i data-lucide="download"></i>Download the archive</a
+                    >
+                    <a
+                        class="button-secondary"
+                        href="#step-1"
+                        data-petitstats-event="install_steps_click"
+                        data-petitstats-location="install_hero"
+                        >See the steps<i data-lucide="arrow-down"></i
+                    ></a>
+                </div>
+                <ul class="needs" aria-label="What you need">
+                    <li><i data-lucide="check"></i>PHP 8.1 or newer</li>
+                    <li><i data-lucide="check"></i>SQLite for PHP</li>
+                    <li><i data-lucide="check"></i>A folder PHP can write to</li>
+                </ul>
+            </section>
+
+            <!-- The three steps, one after the other on a rail -->
+            <section class="steps wrap" aria-label="Installation steps">
+                <!-- 1. Download -->
+                <article class="step" id="step-1">
+                    <header class="step-head">
+                        <span class="step-num">1</span>
+                        <div>
+                            <h2>Download the archive</h2>
+                            <p>
+                                It holds everything Petitstats needs, PHP
+                                dependencies included.
+                            </p>
+                        </div>
+                    </header>
+                    <div class="step-body">
+                        <div class="download-row">
+                            <div class="download-file">
+                                <span class="file-icon"
+                                    ><i data-lucide="package"></i
+                                ></span>
+                                <div>
+                                    <strong>petitstats.tar.gz</strong>
+                                    <span>Latest release on GitHub</span>
+                                </div>
+                            </div>
+                            <a
+                                class="button"
+                                href="https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz"
+                                data-petitstats-event="download_archive"
+                                data-petitstats-location="install_step_1"
+                                ><i data-lucide="download"></i>Download archive</a
+                            >
+                        </div>
+                        <p class="or"><span>or from a terminal</span></p>
+                        <div class="code">
+                            <pre><code><span class="p">$</span> curl -LO https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz
+<span class="p">$</span> tar -xzf petitstats.tar.gz</code></pre>
+                            <button
+                                type="button"
+                                class="code-copy"
+                                data-copy="curl -LO https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz
+tar -xzf petitstats.tar.gz"
+                                data-petitstats-event="copy_install_commands"
+                                data-petitstats-location="install_step_1"
+                            >
+                                <i data-lucide="copy"></i><span>Copy</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 2. Where it runs: one tab per setup, the others stay hidden -->
+                <article class="step" id="step-2">
+                    <header class="step-head">
+                        <span class="step-num">2</span>
+                        <div>
+                            <h2>Put it on your server</h2>
+                            <p>Choose where Petitstats runs and follow the steps for it.</p>
+                        </div>
+                    </header>
+                    <div class="step-body where">
+                        <input type="radio" name="where" id="where-host" checked />
+                        <input type="radio" name="where" id="where-local" />
+                        <input type="radio" name="where" id="where-wamp" />
+                        <div class="where-tabs" role="presentation">
+                            <label for="where-host">
+                                <span class="where-icon"><i data-lucide="server"></i></span>
+                                <span class="where-text"
+                                    ><strong>On a web host</strong
+                                    ><span>Apache or Nginx</span></span
+                                >
+                            </label>
+                            <label for="where-local">
+                                <span class="where-icon"><i data-lucide="laptop"></i></span>
+                                <span class="where-text"
+                                    ><strong>On my computer</strong
+                                    ><span>PHP's built-in server</span></span
+                                >
+                            </label>
+                            <label for="where-wamp">
+                                <span class="where-icon"><i data-lucide="monitor"></i></span>
+                                <span class="where-text"
+                                    ><strong>Windows with WAMP</strong
+                                    ><span>Apache on Windows</span></span
+                                >
+                            </label>
+                        </div>
+
+                        <div class="where-panels">
+                            <ol class="rail" data-panel="host">
+                                <li>
+                                    <strong>Copy the files to your web root</strong>
+                                    <p>
+                                        Upload the content of the archive with
+                                        FTP, or extract it there over SSH.
+                                    </p>
+                                    <div class="code">
+                                        <pre><code><span class="p">$</span> cd /var/www/your-site
+<span class="p">$</span> curl -LO https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz
+<span class="p">$</span> tar -xzf petitstats.tar.gz</code></pre>
+                                        <button
+                                            type="button"
+                                            class="code-copy"
+                                            data-copy="cd /var/www/your-site
+curl -LO https://github.com/axthauvin/petitstats/releases/latest/download/petitstats.tar.gz
+tar -xzf petitstats.tar.gz"
+                                            data-petitstats-event="copy_install_commands"
+                                            data-petitstats-location="install_host"
+                                        >
+                                            <i data-lucide="copy"></i><span>Copy</span>
+                                        </button>
+                                    </div>
+                                </li>
+                                <li>
+                                    <strong>Let PHP write its data</strong>
+                                    <p>
+                                        Petitstats stores its data in
+                                        <code>petitstats-data/</code>, created
+                                        next to your web root so it cannot be
+                                        downloaded. If PHP cannot create it, set
+                                        <code>PETITSTATS_DATA_DIR</code> to a
+                                        folder it can write to.
+                                    </p>
+                                </li>
+                                <li>
+                                    <strong>Check your web server</strong>
+                                    <div class="notes">
+                                        <p class="note">
+                                            <b>Apache</b>The included
+                                            <code>.htaccess</code> files need
+                                            <code>AllowOverride All</code>.
+                                        </p>
+                                        <p class="note">
+                                            <b>Nginx</b>Add the
+                                            <a href="/docs/operations/#nginx">server rules</a>
+                                            that hide private files.
+                                        </p>
+                                    </div>
+                                </li>
+                                <li>
+                                    <strong>Open the dashboard</strong>
+                                    <p>
+                                        Go to
+                                        <code>https://your-domain.com/dashboard/</code>,
+                                        then go to step 3.
+                                    </p>
+                                </li>
+                            </ol>
+
+                            <ol class="rail" data-panel="local">
+                                <li>
+                                    <strong>Open a terminal in the extracted folder</strong>
+                                    <p>Any folder works.</p>
+                                </li>
+                                <li>
+                                    <strong>Start PHP's built-in server</strong>
+                                    <div class="code">
+                                        <pre><code><span class="p">$</span> php -S localhost:8080</code></pre>
+                                        <button
+                                            type="button"
+                                            class="code-copy"
+                                            data-copy="php -S localhost:8080"
+                                            data-petitstats-event="copy_install_commands"
+                                            data-petitstats-location="install_local"
+                                        >
+                                            <i data-lucide="copy"></i><span>Copy</span>
+                                        </button>
+                                    </div>
+                                </li>
+                                <li>
+                                    <strong>Open the dashboard</strong>
+                                    <p>
+                                        Go to
+                                        <a href="http://localhost:8080/dashboard/"><code>http://localhost:8080/dashboard/</code></a>,
+                                        then go to step 3.
+                                    </p>
+                                </li>
+                            </ol>
+
+                            <ol class="rail" data-panel="wamp">
+                                <li>
+                                    <strong>Check PHP in WAMP</strong>
+                                    <p>
+                                        PHP 8.1 or newer, with the
+                                        <code>sqlite3</code> and
+                                        <code>pdo_sqlite</code> extensions
+                                        enabled in the WAMP menu.
+                                    </p>
+                                </li>
+                                <li>
+                                    <strong>Extract the archive</strong>
+                                    <p>
+                                        Into <code>C:\wamp64\www\petitstats</code>.
+                                        Apache must be able to write to
+                                        <code>C:\wamp64\www\petitstats-data</code>,
+                                        which Petitstats creates next to it.
+                                    </p>
+                                </li>
+                                <li>
+                                    <strong>Start Apache</strong>
+                                    <p>From the WAMP control panel.</p>
+                                </li>
+                                <li>
+                                    <strong>Open the dashboard</strong>
+                                    <p>
+                                        Go to
+                                        <a href="http://localhost/petitstats/dashboard/"><code>http://localhost/petitstats/dashboard/</code></a>,
+                                        then go to step 3.
+                                    </p>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- 3. Start tracking -->
+                <article class="step" id="step-3">
+                    <header class="step-head">
+                        <span class="step-num">3</span>
+                        <div>
+                            <h2>Start tracking</h2>
+                            <p>Three things to do in the dashboard.</p>
+                        </div>
+                    </header>
+                    <div class="step-body">
+                        <ul class="start-list">
+                            <li>
+                                <span class="start-icon"><i data-lucide="user-round-plus"></i></span>
+                                <strong>Create your account</strong>
+                                <span>The first account is the administrator.</span>
+                            </li>
+                            <li>
+                                <span class="start-icon"><i data-lucide="globe"></i></span>
+                                <strong>Add your website</strong>
+                                <span>Its name and domain.</span>
+                            </li>
+                            <li>
+                                <span class="start-icon"><i data-lucide="code-xml"></i></span>
+                                <strong>Paste the snippet</strong>
+                                <span>In the <code>&lt;head&gt;</code> of every page.</span>
+                            </li>
+                        </ul>
+                        <p class="snippet-label">The dashboard gives you the snippet with your own keys.</p>
+                        <div class="code">
+                            <pre><code><span class="t">&lt;script</span> <span class="a">defer</span>
+  <span class="a">src</span>=<span class="s">"https://your-domain.com/petitstats.js"</span>
+  <span class="a">data-site-id</span>=<span class="s">"my_site"</span>
+  <span class="a">data-site-key</span>=<span class="s">"…"</span>
+  <span class="a">data-privacy-mode</span>=<span class="s">"strict"</span><span class="t">&gt;&lt;/script&gt;</span></code></pre>
+                        </div>
+                        <div class="live-check">
+                            <span class="live-pill"><span class="live-dot"></span>1 live visitor</span>
+                            <p>
+                                Open your website in another tab. Your visit
+                                shows up as a live visitor in the dashboard.
+                            </p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- Where to go next -->
+            <section class="install-next wrap">
+                <a class="next-card" href="/docs/importing/" data-petitstats-event="docs_click" data-petitstats-location="install_next_import">
+                    <span class="next-icon"><i data-lucide="history"></i></span>
+                    <strong>Import your history</strong>
+                    <span>Bring your past visits from Umami or Matomo.</span>
+                </a>
+                <a class="next-card" href="/docs/tracking/" data-petitstats-event="docs_click" data-petitstats-location="install_next_tracking">
+                    <span class="next-icon"><i data-lucide="zap"></i></span>
+                    <strong>Track events and sales</strong>
+                    <span>Record clicks, sign-ups and revenue with one line of JavaScript.</span>
+                </a>
+                <a class="next-card" href="https://github.com/axthauvin/petitstats/issues" target="_blank" rel="noreferrer" data-petitstats-event="github_click" data-petitstats-location="install_next_help">
+                    <span class="next-icon"><i data-lucide="life-buoy"></i></span>
+                    <strong>Need help?</strong>
+                    <span>Open an issue on GitHub.</span>
+                </a>
             </section>
         </main>
+
         <footer class="wrap">
             <a class="brand" href="index.html"
                 ><img src="favicon.svg" alt="" /><span>Petitstats</span></a

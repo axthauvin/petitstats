@@ -2,17 +2,41 @@
     <div class="settings-page-header">
         <div>
             <h2>Settings</h2>
-            <p>Manage the people who are allowed to access Petitstats, as well as the settings for each website and where to store the data.</p>
+            <p>People, data and preferences of this Petitstats.</p>
         </div><a class="btn-outline" href="#websites">Back to websites</a>
     </div>
-    <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-        <button class="settings-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settingsAccessPanel" id="settingsAccessTab" data-settings-tab="access">Access</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsTrackingPanel" id="settingsTrackingTab" data-settings-tab="tracking">Tracking</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDatabasePanel" id="settingsDatabaseTab" data-settings-tab="database">Database</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsAssistantsPanel" id="settingsAssistantsTab" data-settings-tab="assistants">AI assistants</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDisplayPanel" id="settingsDisplayTab" data-settings-tab="display">Display</button>
-        <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsUpdatesPanel" id="settingsUpdatesTab" data-settings-tab="updates">Updates<span class="update-dot update-dot--tab" data-update-dot title="A new Petitstats version is available" hidden></span></button>
-    </div>
+    <!-- Sections, grouped by what they are about, beside the one being read -->
+    <div class="settings-layout">
+        <nav class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+            <span class="settings-tab-group" role="presentation">Workspace</span>
+            <button class="settings-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="settingsAccessPanel" id="settingsAccessTab" data-settings-tab="access">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                <span class="settings-tab-text"><span>Access</span><small>People and invitations</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsAssistantsPanel" id="settingsAssistantsTab" data-settings-tab="assistants">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+                <span class="settings-tab-text"><span>AI assistants</span><small>MCP connection</small></span>
+            </button>
+            <span class="settings-tab-group" role="presentation">Data</span>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsTrackingPanel" id="settingsTrackingTab" data-settings-tab="tracking">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></span>
+                <span class="settings-tab-text"><span>Tracking</span><small>Privacy, API, IP addresses</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDatabasePanel" id="settingsDatabaseTab" data-settings-tab="database">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
+                <span class="settings-tab-text"><span>Database</span><small>Storage, export, move</small></span>
+            </button>
+            <span class="settings-tab-group" role="presentation">Preferences</span>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsDisplayPanel" id="settingsDisplayTab" data-settings-tab="display">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span>
+                <span class="settings-tab-text"><span>Display</span><small>Time format</small></span>
+            </button>
+            <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settingsUpdatesPanel" id="settingsUpdatesTab" data-settings-tab="updates">
+                <span class="settings-tab-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>
+                <span class="settings-tab-text"><span>Updates</span><small>Version and changelog</small></span><span class="update-dot update-dot--tab" data-update-dot title="A new Petitstats version is available" hidden></span>
+            </button>
+        </nav>
+        <div class="settings-panels">
     <div class="settings-panel" id="settingsAccessPanel" role="tabpanel" aria-labelledby="settingsAccessTab" data-settings-panel="access">
         <section class="settings-card" id="inviteUserCard">
             <div class="settings-card-heading">
@@ -197,30 +221,34 @@
         </section>
     </div>
     <div class="settings-panel" id="settingsUpdatesPanel" role="tabpanel" aria-labelledby="settingsUpdatesTab" data-settings-panel="updates" hidden>
-        <section class="settings-card" id="updatesCard">
-            <div class="settings-card-heading">
-                <div>
-                    <h3>Petitstats version</h3>
-                    <p>Your server asks GitHub for the latest release at most twice a day, and only while an administrator uses the dashboard.</p>
+        <section class="settings-card update-card" id="updatesCard">
+            <!-- The versions, as a step from the installed one to the latest -->
+            <div class="update-hero">
+                <span class="update-badge" id="updateBadge">Checking…</span>
+                <div class="update-versions">
+                    <div class="update-version"><span>Installed</span><strong id="updateInstalled">…</strong></div>
+                    <div class="update-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></div>
+                    <div class="update-version is-latest" id="updateLatestRow" hidden><span>Latest</span><strong id="updateLatest">…</strong></div>
                 </div>
+                <div class="update-actions">
+                    <button type="button" class="btn-primary update-install" id="updateInstall" hidden>Update now</button>
+                    <button type="button" class="btn-outline" id="updateCheckNow" hidden>Check now</button>
+                    <a class="btn-outline" id="updateReleaseLink" href="https://github.com/axthauvin/petitstats/releases" target="_blank" rel="noopener" hidden>Release notes ↗</a>
+                </div>
+                <p class="settings-feedback" id="updateStatus" role="status"></p>
             </div>
-            <dl class="update-versions">
-                <div><dt>Installed</dt><dd id="updateInstalled">…</dd></div>
-                <div id="updateLatestRow" hidden><dt>Latest release</dt><dd id="updateLatest">…</dd></div>
-            </dl>
-            <p class="settings-feedback" id="updateStatus" role="status"></p>
             <ul class="update-problems" id="updateProblems" hidden></ul>
             <div class="update-changelog" id="updateChangelog" hidden>
-                <h4>What's new</h4>
+                <h4>What you get</h4>
                 <div id="updateChangelogList"></div>
             </div>
-            <div class="update-actions">
-                <button type="button" class="btn-primary" id="updateInstall" hidden>Install update</button>
-                <a class="btn-outline" id="updateReleaseLink" href="https://github.com/axthauvin/petitstats/releases" target="_blank" rel="noopener" hidden>Release on GitHub ↗</a>
-                <a class="btn-outline" id="updateManualLink" href="<?= \Petitstats\Http\Docs::url('operations', 'updating-by-hand') ?>" target="_blank" rel="noopener" hidden>How to update by hand ↗</a>
-                <button type="button" class="btn-outline" id="updateCheckNow" hidden>Check now</button>
-                <button type="button" class="btn-outline" id="updateRollback" hidden>Go back to the previous version</button>
+            <div class="update-footer">
+                <p>Your server asks GitHub for new releases at most twice a day, only while an administrator uses the dashboard. Your analytics and settings are never touched by an update, and a backup is taken first.</p>
+                <a class="update-link" id="updateManualLink" href="<?= \Petitstats\Http\Docs::url('operations', 'updating-by-hand') ?>" target="_blank" rel="noopener" hidden>How to update by hand ↗</a>
+                <button type="button" class="update-link" id="updateRollback" hidden>Go back to the previous version</button>
             </div>
         </section>
+    </div>
+        </div>
     </div>
 </div>
