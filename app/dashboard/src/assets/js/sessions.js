@@ -1224,6 +1224,7 @@ const SessionsPage = {
       : "";
     return `
       <div class="journey-step-item is-${kind}">
+        <span class="journey-step-clock" title="${this.escapeHtml(timeTitle)}">${this.escapeHtml(time)}</span>
         <div class="journey-step-left">
           <div class="journey-step-circle" aria-hidden="true">${Icons.stepIcon(kind, 14)}</div>
           <div class="journey-step-line"></div>
@@ -1235,7 +1236,6 @@ const SessionsPage = {
               ${amount ? `<span class="journey-step-amount">${this.escapeHtml(amount)}</span>` : ""}
               ${subtitle ? `<span class="journey-step-subtitle font-mono">${subtitle}</span>` : ""}
             </div>
-            <span class="journey-step-time" title="${this.escapeHtml(timeTitle)}">${this.escapeHtml(time)}</span>
           </div>
           ${metaRow}
           ${table}
