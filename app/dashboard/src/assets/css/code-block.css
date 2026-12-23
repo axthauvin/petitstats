@@ -1,0 +1,142 @@
+/* Code blocks and their copy button, shared by the dashboard and the onboarding. */
+.code-block-wrapper {
+    position: relative;
+    background: #090d16;
+    border: 1px solid #1e293b;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.25), 0 1px 3px rgba(0, 0, 0, 0.2);
+    margin: 14px 0;
+    transition: border-color 0.2s ease;
+}
+
+.code-block-wrapper:hover {
+    border-color: #334155;
+}
+
+.code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+    user-select: none;
+}
+
+.code-block-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.code-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.code-dot-red { background: #ef4444; opacity: 0.85; }
+.code-dot-yellow { background: #f59e0b; opacity: 0.85; }
+.code-dot-green { background: #10b981; opacity: 0.85; }
+
+.code-block-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-left: 6px;
+}
+
+pre, .json-box, .code-box {
+    margin: 0;
+    padding: 16px 18px;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #e2e8f0;
+    background: #090d16;
+    overflow-x: auto;
+    max-height: 380px;
+    border: none;
+    border-radius: 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    tab-size: 2;
+}
+
+/* Custom code scrollbar */
+.code-box::-webkit-scrollbar, pre::-webkit-scrollbar, .json-box::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+}
+.code-box::-webkit-scrollbar-track, pre::-webkit-scrollbar-track, .json-box::-webkit-scrollbar-track {
+    background: #090d16;
+}
+.code-box::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb, .json-box::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 3px;
+}
+.code-box::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover, .json-box::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Elegant Copy Button */
+.btn-copy-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-sm);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    backdrop-filter: blur(8px);
+}
+
+.btn-copy-code:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.btn-copy-code:active {
+    transform: translateY(0);
+}
+
+.btn-copy-code.copied {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #34d399;
+}
+
+.btn-copy-code svg {
+    flex-shrink: 0;
+}
+
+.btn-copy-code.copied .check-icon {
+    animation: popCheck 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popCheck {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Syntax Highlighting */
+.json-key { color: #38bdf8; font-weight: 600; }
+.json-string { color: #a7f3d0; }
+.json-number { color: #c084fc; }
+.json-boolean { color: #f472b6; font-weight: 600; }
+.json-null { color: #94a3b8; font-style: italic; }
+.html-tag { color: #f472b6; }
+.html-attr { color: #38bdf8; }
+.html-val { color: #a7f3d0; }

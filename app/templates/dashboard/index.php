@@ -27,6 +27,7 @@ use Petitstats\Http\View;
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
     <!-- Core Stylesheets -->
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/dashboard.css') ?>">
+    <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/code-block.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/overview.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/acquisition.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/revenue.css') ?>">
@@ -176,6 +177,7 @@ use Petitstats\Http\View;
     <script src="<?= Asset::url('/dashboard/src/assets/js/revenue.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/changelog.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/settings.js') ?>"></script>
+    <script src="<?= Asset::url('/dashboard/src/assets/js/clipboard.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/app.js') ?>"></script>
 </body>
 </html>
