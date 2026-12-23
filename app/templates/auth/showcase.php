@@ -30,12 +30,12 @@
         <rect width="620" height="448" rx="16" fill="#f3f4f6"/>
         <image href="/dashboard/src/assets/logo.svg" x="16" y="16" width="20" height="20"/><text x="43" y="30.5" font-size="12" font-weight="700" fill="#0d1220">Petitstats</text>
         <rect x="12" y="66" width="106" height="25" rx="7" fill="url(#mockInk)"/>
-        <text class="mock-nav is-active" x="38" y="82">Overview</text><rect x="22" y="74" width="9" height="9" rx="2.5" fill="none" stroke="#fff" stroke-width="1.4"/>
-        <text class="mock-nav" x="38" y="107">Acquisition</text><rect x="22" y="99" width="9" height="9" rx="2.5" fill="none" stroke="#8a93a3" stroke-width="1.4"/>
-        <text class="mock-nav" x="38" y="132">Sessions</text><rect x="22" y="124" width="9" height="9" rx="2.5" fill="none" stroke="#8a93a3" stroke-width="1.4"/>
-        <text class="mock-nav" x="38" y="157">Events</text><rect x="22" y="149" width="9" height="9" rx="2.5" fill="none" stroke="#8a93a3" stroke-width="1.4"/>
-        <text class="mock-nav" x="38" y="182">Funnels</text><rect x="22" y="174" width="9" height="9" rx="2.5" fill="none" stroke="#8a93a3" stroke-width="1.4"/>
-        <text class="mock-nav" x="38" y="207">Revenue</text><rect x="22" y="199" width="9" height="9" rx="2.5" fill="none" stroke="#8a93a3" stroke-width="1.4"/>
+        <text class="mock-nav is-active" x="38" y="82">Overview</text><svg class="mock-icon is-active" x="21" y="73" width="11" height="11" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>
+        <text class="mock-nav" x="38" y="107">Acquisition</text><svg class="mock-icon" x="21" y="98" width="11" height="11" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 16 4-5 3 3 5-7"/></svg>
+        <text class="mock-nav" x="38" y="132">Sessions</text><svg class="mock-icon" x="21" y="123" width="11" height="11" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <text class="mock-nav" x="38" y="157">Events</text><svg class="mock-icon" x="21" y="148" width="11" height="11" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+        <text class="mock-nav" x="38" y="182">Funnels</text><svg class="mock-icon" x="21" y="173" width="11" height="11" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>
+        <text class="mock-nav" x="38" y="207">Revenue</text><svg class="mock-icon" x="21" y="198" width="11" height="11" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
         <text x="132" y="34" font-size="14" font-weight="700" fill="#0d1220">Analytics Overview</text>
         <rect class="mock-card" x="514" y="18" width="94" height="26" rx="8"/><text class="mock-row" x="526" y="34.5">Last 30 Days</text>
         <g transform="translate(132 62)"><rect class="mock-card" width="110" height="74" rx="10"/><text class="mock-label" x="12" y="20">Visitors</text><text class="mock-value" x="12" y="43">4,812</text><rect x="12" y="52" width="38" height="14" rx="7" fill="#ecfdf5"/><text x="18" y="62" font-size="8" font-weight="600" fill="#047857">↑ 12%</text></g>

@@ -695,6 +695,18 @@ body {
   fill: #fff;
 }
 
+.mock-icon {
+  fill: none;
+  stroke: #8a93a3;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mock-icon.is-active {
+  stroke: #fff;
+}
+
 .mock-line {
   fill: none;
   stroke-width: 2.4;
