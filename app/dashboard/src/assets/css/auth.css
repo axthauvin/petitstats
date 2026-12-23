@@ -1,7 +1,13 @@
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #172033;
-  background: #f7f9fc;
+  /* The dark of the dashboard's primary buttons, with their lit top edge. */
+  --ink: linear-gradient(180deg, #262c38 0%, #11151d 100%);
+  --ink-hover: linear-gradient(180deg, #323a48 0%, #171c26 100%);
+  --shadow-ink: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px #0b0e14, 0 1px 2px rgba(11, 14, 20, 0.3), 0 6px 14px -6px rgba(11, 14, 20, 0.45);
+
+  font-family: "Geist", Inter, system-ui, sans-serif;
+  color: #0d1220;
+  background: #f3f4f6;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -17,17 +23,26 @@ body {
   width: min(100%, 420px);
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: 0 18px 50px #0f172a14;
+  box-sizing: border-box;
   padding: 34px;
 }
 
-.auth-card > img {
-  margin-bottom: 20px;
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .auth-card h1 {
-  font-size: 24px;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   margin: 0 0 8px;
 }
 
@@ -58,6 +73,7 @@ body {
   padding: 11px 12px;
   font: inherit;
   font-size: 14px;
+  font-weight: 400;
   color: #0f172a;
   transition:
     border-color 0.15s ease,
@@ -77,13 +93,29 @@ body {
 .auth-card button {
   width: 100%;
   border: 0;
-  border-radius: 8px;
-  background: #0f172a;
+  border-radius: 10px;
+  background: var(--ink);
   color: #fff;
-  font: 600 14px inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   padding: 12px;
   margin-top: 8px;
   cursor: pointer;
+}
+
+.auth-card button[type="submit"]:not(.oauth-deny) {
+  box-shadow: var(--shadow-ink);
+}
+
+.auth-card button[type="submit"]:not(.oauth-deny):hover {
+  background: var(--ink-hover);
+}
+
+.auth-card button:focus-visible,
+.auth-card button[type="submit"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
 }
 
 .auth-error {
@@ -114,7 +146,7 @@ body {
   padding-right: 62px;
 }
 
-.password-input .password-toggle {
+.auth-card .password-input .password-toggle {
   position: absolute;
   right: 5px;
   top: 50%;
@@ -470,4 +502,249 @@ body {
   background: #fff;
   color: #0f172a;
   border: 1px solid #cbd5e1;
+}
+
+/* Sign-in page: the form on the left, a preview of the dashboard on the right. */
+.has-showcase {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: stretch;
+  padding: 16px;
+  background: #fff;
+}
+
+.has-showcase .auth-card {
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px 24px;
+}
+
+.has-showcase .auth-brand {
+  margin: 0;
+}
+
+.auth-form {
+  width: min(100%, 372px);
+  margin: auto;
+  padding: 32px 0;
+}
+
+.auth-form h1 {
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+
+.auth-form h1 + p {
+  margin-bottom: 32px;
+  color: #6b7484;
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.auth-form label {
+  font-size: 13.5px;
+}
+
+.auth-form input {
+  height: 46px;
+  border-color: #e0e3e8;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.auth-form input::placeholder {
+  color: #8a93a3;
+}
+
+.auth-form button[type="submit"] {
+  height: 46px;
+  margin-top: 10px;
+}
+
+.auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #6b7484;
+  font-size: 13px;
+}
+
+.auth-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-footer a:hover {
+  color: #0d1220;
+}
+
+.auth-showcase {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 40px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 48px clamp(32px, 5vw, 84px);
+  border-radius: 20px;
+  background: #2563eb;
+  color: #fff;
+}
+
+.showcase-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #fff;
+  opacity: 0.07;
+}
+
+.showcase-copy,
+.showcase-dashboard {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.showcase-copy h2 {
+  max-width: 15em;
+  margin: 0;
+  font-size: clamp(26px, 2.5vw, 38px);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.showcase-copy p {
+  margin: 14px 0 0;
+  color: #dbe7ff;
+  font-size: 15px;
+}
+
+.showcase-dashboard {
+  display: block;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.mock-window {
+  filter: drop-shadow(0 24px 40px rgba(8, 25, 80, 0.35));
+}
+
+.mock-floating {
+  filter: drop-shadow(0 16px 26px rgba(8, 25, 80, 0.3));
+}
+
+.mock-card {
+  fill: #fff;
+  stroke: #e6e8ec;
+}
+
+.mock-label {
+  fill: #7a8393;
+  font-size: 9px;
+}
+
+.mock-value {
+  fill: #0d1220;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.mock-title,
+.mock-percent {
+  fill: #0d1220;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.mock-percent {
+  fill: #2563eb;
+}
+
+.mock-row,
+.mock-nav {
+  fill: #4a5363;
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.mock-row.is-count {
+  fill: #0d1220;
+  font-weight: 650;
+  text-anchor: end;
+}
+
+.mock-nav.is-active {
+  fill: #fff;
+}
+
+.mock-icon {
+  fill: none;
+  stroke: #8a93a3;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mock-icon.is-active {
+  stroke: #fff;
+}
+
+.mock-line {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: mock-draw 1.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.mock-area {
+  animation: mock-fade 0.8s ease 0.7s both;
+}
+
+@keyframes mock-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes mock-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-showcase * {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .has-showcase {
+    grid-template-columns: 1fr;
+    padding: 4px;
+  }
+
+  .auth-showcase {
+    display: none;
+  }
+
+  /* 16px keeps iPhones from zooming into the field. */
+  .auth-form input {
+    font-size: 16px;
+  }
 }

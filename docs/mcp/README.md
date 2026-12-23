@@ -67,6 +67,8 @@ Other assistants get the same numbers as text and describe them in their answer.
 
 An assistant can also create funnels, goals and journeys, or rename them and change their steps, for example "Create a funnel from the pricing page to the signup event". It saves them in the dashboard, where they appear on the **Funnels** page for everyone in your workspace.
 
+You can ask about a group of pages, for example "How many visits that start on a page under /blog/ then reach the pricing page?". The assistant can [group pages with `*`](../funnels/README.md#group-several-pages) and only count the visits that start on them, as in the dashboard.
+
 Before saving, the assistant shows you a preview with the steps and how many visits reach each one over the period. In assistants that display charts, click **Save funnel** in the preview to save it. Otherwise, tell the assistant to save it.
 
 It can also pin a note to the traffic chart, for example "Add a note: I posted the launch on LinkedIn this morning", with the link and the network. The note appears on the **Overview** chart as if you had added it yourself. Change or remove it from the chart: assistants cannot.

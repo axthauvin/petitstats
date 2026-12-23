@@ -85,6 +85,8 @@
     .step-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-subtle); color: var(--blue-strong); font-size: 11px; font-weight: 800; }
     .step-name strong, .step-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .step-name strong { font-size: 13px; }
+    .step-note { margin-top: 8px; color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
+    .step-note.empty { color: var(--danger); }
     .step-name span { margin-top: 1px; color: var(--text-muted); font-size: 11px; }
     .visits { margin-top: 10px; color: var(--text-secondary); font-size: 11px; font-weight: 600; }
     .visits strong { margin-right: 4px; color: var(--text); font-size: 17px; letter-spacing: -0.05em; }
@@ -337,7 +339,7 @@
         let markup = `<span class="caption">${html(caption)}</span><h1>${html(preview?.name || report.funnel || 'Funnel')}</h1>`;
 
         if (steps.length === 1) {
-            markup += `<div class="visits"><strong>${number(steps[0].visits)}</strong>visits reached ${html(stepName(steps[0].step).value)}</div>`;
+            markup += `<div class="visits"><strong>${number(steps[0].visits)}</strong>visits reached ${html(stepName(steps[0].step).value)}</div>${stepNote(steps[0])}`;
         } else {
             const first = steps[0].visits;
             const share = (visits) => (first > 0 ? (visits / first) * 100 : 0);
@@ -348,7 +350,7 @@
                 return `<div class="stage"><div class="column"><span class="percent">${step.conversion_from_first.toFixed(1)}%</span>`
                     + `<div class="slot"><div class="stack" style="height:${before}%"><div class="bar" style="height:${before > 0 ? (share(step.visits) / before) * 100 : 0}%"></div></div></div></div>`
                     + `<div class="step"><span class="step-number">${i + 1}</span><span class="step-name"><strong title="${html(name.value)}">${html(name.value)}</strong><span>${name.type}</span></span></div>`
-                    + `<div class="visits"><strong>${number(step.visits)}</strong>visits</div></div>`;
+                    + `<div class="visits"><strong>${number(step.visits)}</strong>visits</div>${stepNote(step)}</div>`;
             }).join('') + '</div>';
         }
         if (preview) markup += '<footer></footer>';
@@ -359,6 +361,16 @@
     function stepName(step) {
         const [type, ...value] = step.split(' ');
         return { type: type === 'Page' ? 'Page view' : 'Event', value: value.join(' ') };
+    }
+
+    // The pages a "*" stands for, and whether the visit has to start on the step.
+    function stepNote(step) {
+        const pages = step.matched_pages;
+        const notes = [
+            pages === undefined ? '' : pages === 0 ? 'No page matches yet' : `${number(pages)} page${pages === 1 ? '' : 's'}`,
+            step.entry_only ? 'Visit starts here' : '',
+        ].filter(Boolean);
+        return notes.length ? `<div class="step-note${pages === 0 ? ' empty' : ''}">${notes.join(' · ')}</div>` : '';
     }
 
     // Saves the previewed funnel through the assistant's connection, so it only

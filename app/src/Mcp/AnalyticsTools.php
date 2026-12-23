@@ -8,6 +8,7 @@ use Closure;
 use InvalidArgumentException;
 use Petitstats\Analytics\AnalyticsFilters;
 use Petitstats\Analytics\Annotations;
+use Petitstats\Analytics\PagePattern;
 use Petitstats\Analytics\Period;
 use Petitstats\Analytics\SavedFunnels;
 use Petitstats\Analytics\SiteAnalytics;
@@ -29,6 +30,7 @@ final class AnalyticsTools
 {
     private const ACQUISITION_REPORTS = ['channels', 'sources', 'mediums', 'campaigns', 'contents', 'terms', 'landing_pages', 'exit_pages'];
     private const FILTER_DIMENSIONS = ['page', 'referrer', 'browser', 'os', 'device', 'country', 'event'];
+    private const PATTERN_HELP = '"*" stands for any characters, "/" included: "/blog/*" is every page under /blog/ (not /blog itself), "/products/*/reviews" the reviews page of each product. Without "*", only the exact path matches.';
     private const CHARTS = 'ui://petitstats/charts.html';
     private const REVENUE_INTERVALS = ['day', 'week'];
 
@@ -36,7 +38,12 @@ final class AnalyticsTools
     public static function all(): array
     {
         $limit = ['limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 10, 'description' => 'Maximum number of rows to return.']];
-        $step = ['type' => 'object', 'properties' => ['page' => ['type' => 'string'], 'event' => ['type' => 'string']], 'additionalProperties' => false];
+        $page = ['type' => 'string', 'description' => 'Page path. ' . self::PATTERN_HELP];
+        $event = ['type' => 'string', 'description' => 'Exact event name.'];
+        $entryOnly = ['type' => 'boolean', 'default' => false, 'description' => 'First step only, when it is a page: only count the visits that started on it (their landing page).'];
+        $step = ['type' => 'object', 'properties' => ['page' => $page, 'event' => $event, 'entry_only' => $entryOnly], 'additionalProperties' => false];
+        $exit = ['type' => 'object', 'properties' => ['page' => $page, 'event' => $event], 'additionalProperties' => false];
+        $example = 'e.g. [{"page": "/blog/*", "entry_only": true}, {"page": "/pricing"}, {"event": "Signup"}]';
 
         return [
             new Tool(
@@ -109,14 +116,14 @@ final class AnalyticsTools
             self::report(
                 'get_funnel',
                 'Funnel conversion',
-                'How many visits go through ordered steps (pages or custom events), and the conversion between them. Pass steps for any funnel, or the name of a funnel saved in the dashboard. Without either, lists the saved funnels, goals and journeys with their id.',
+                'How many visits go through ordered steps (pages or custom events), and the conversion between them. A page can group several with "*", such as "/blog/*": matched_pages then tells how many pages of the website it stands for, so 0 means the path is wrong rather than without traffic. Pass steps for any funnel, or the name of a funnel saved in the dashboard. Without either, lists the saved funnels, goals and journeys with their id.',
                 static fn(SiteAnalytics $analytics, array $args): array => self::funnel($analytics, $args),
                 [
                     'steps' => [
                         'type' => 'array',
                         'minItems' => 1,
                         'maxItems' => 12,
-                        'description' => 'Steps in order, each a page path or an exact event name, e.g. [{"page": "/pricing"}, {"event": "Signup"}].',
+                        'description' => 'Steps in order, each a page or an exact event name, ' . $example . '.',
                         'items' => $step,
                     ],
                     'funnel' => ['type' => 'string', 'description' => 'Name of a funnel saved in the dashboard.'],
@@ -197,11 +204,11 @@ final class AnalyticsTools
             self::report(
                 'get_journey',
                 'Journey between two steps',
-                'The paths visits took from an entry step to an exit step (each a page or a custom event): how many visits went through the entry, how many then reached the exit, and the most common paths from the entry to the exit (the 3 most common next steps at each point, up to 12 steps). Pass entry and exit, or the name of a journey saved in the dashboard. Without either, lists the saved journeys with their id.',
+                'The paths visits took from an entry step to an exit step (each a page or a custom event): how many visits went through the entry, how many then reached the exit, and the most common paths from the entry to the exit (the 3 most common next steps at each point, long paths being shortened in their middle). A page can group several with "*", such as "/blog/*". Pass entry and exit, or the name of a journey saved in the dashboard. Without either, lists the saved journeys with their id.',
                 static fn(SiteAnalytics $analytics, array $args): array => self::journey($analytics, $args),
                 [
-                    'entry' => ['description' => 'A page path or an exact event name, e.g. {"page": "/"}.'] + $step,
-                    'exit' => ['description' => 'A page path or an exact event name, e.g. {"event": "Signup"}.'] + $step,
+                    'entry' => ['description' => 'A page or an exact event name, e.g. {"page": "/"}, or {"page": "/blog/*", "entry_only": true} for the visits that started there.'] + $step,
+                    'exit' => ['description' => 'A page or an exact event name, e.g. {"event": "Signup"}.'] + $exit,
                     'journey' => ['type' => 'string', 'description' => 'Name of a journey saved in the dashboard.'],
                 ],
             ),
@@ -221,7 +228,7 @@ final class AnalyticsTools
                     'id' => ['type' => 'integer', 'description' => 'ID of the saved funnel, goal or journey being edited. Leave it out for a new one.'],
                     'kind' => ['type' => 'string', 'enum' => SavedFunnels::KINDS, 'default' => 'funnel', 'description' => 'Kind of a new one: an edited one keeps its kind.'],
                     'name' => ['type' => 'string', 'maxLength' => 80, 'description' => 'Name shown in the dashboard, e.g. "Pricing to signup".'],
-                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'Steps in order, e.g. [{"page": "/pricing"}, {"event": "Signup"}]. One step for a goal, the entry then the exit for a journey.'],
+                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'Steps in order, ' . $example . '. One step for a goal, the entry then the exit for a journey.'],
                 ],
                 view: self::CHARTS,
             ),
@@ -234,11 +241,11 @@ final class AnalyticsTools
             self::write(
                 'create_funnel',
                 'Create a funnel, goal or journey',
-                'Saves a new funnel, goal or journey in the dashboard, where it then appears on the Funnels page for everyone in this workspace. A funnel has 1 to 12 steps in order, a goal exactly one (the action that marks success, such as a signup), a journey exactly two (its entry, then its exit). Each step is a page path or an exact event name: check them with get_top_pages and get_top_events, then show the result to the user with preview_funnel. Names are unique on a website. Only works when the user allowed this connection to edit.',
+                'Saves a new funnel, goal or journey in the dashboard, where it then appears on the Funnels page for everyone in this workspace. A funnel has 1 to 12 steps in order, a goal exactly one (the action that marks success, such as a signup), a journey exactly two (its entry, then its exit). Each step is a page path, which can group several pages with "*" such as "/blog/*", or an exact event name: check them with get_top_pages and get_top_events, then show the result to the user with preview_funnel. Names are unique on a website. Only works when the user allowed this connection to edit.',
                 [
                     'kind' => ['type' => 'string', 'enum' => SavedFunnels::KINDS, 'default' => 'funnel'],
                     'name' => ['type' => 'string', 'maxLength' => 80, 'description' => 'Name shown in the dashboard, e.g. "Pricing to signup".'],
-                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'Steps in order, e.g. [{"page": "/pricing"}, {"event": "Signup"}]. One step for a goal, the entry then the exit for a journey.'],
+                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'Steps in order, ' . $example . '. One step for a goal, the entry then the exit for a journey.'],
                 ],
                 ['name', 'steps'],
                 static function (DatabaseConnection $db, string $siteId, array $args): array {
@@ -253,7 +260,7 @@ final class AnalyticsTools
                 [
                     'id' => ['type' => 'integer', 'description' => 'ID of the saved funnel, goal or journey.'],
                     'name' => ['type' => 'string', 'maxLength' => 80, 'description' => 'New name.'],
-                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'New steps in order, e.g. [{"page": "/pricing"}, {"event": "Signup"}]. One step for a goal, the entry then the exit for a journey.'],
+                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => SavedFunnels::MAX_STEPS, 'items' => $step, 'description' => 'New steps in order, ' . $example . '. One step for a goal, the entry then the exit for a journey.'],
                 ],
                 ['id'],
                 static function (DatabaseConnection $db, string $siteId, array $args): array {
@@ -301,16 +308,16 @@ final class AnalyticsTools
         }, true);
     }
 
-    /** @return list<array{id: int, name: string, kind: string, steps: list<array<string, string>>}> */
+    /** @return list<array{id: int, name: string, kind: string, steps: list<array<string, mixed>>}> */
     private static function savedFunnels(DatabaseConnection $db, string $siteId): array
     {
         return (new SiteAnalytics($db, $siteId, Period::from('7d')))->savedFunnels();
     }
 
-    /** @param array{id: int, name: string, kind: string, steps: list<array<string, string>>} $funnel */
+    /** @param array{id: int, name: string, kind: string, steps: list<array<string, mixed>>} $funnel */
     private static function savedFunnel(array $funnel): array
     {
-        return ['id' => $funnel['id'], 'name' => $funnel['name'], 'kind' => $funnel['kind'], 'steps' => array_map(static fn(array $step): string => self::describeStep($step), $funnel['steps'])];
+        return ['id' => $funnel['id'], 'name' => $funnel['name'], 'kind' => $funnel['kind'], 'steps' => array_map(static fn(array $step): string => self::describeSavedStep($step), $funnel['steps'])];
     }
 
     /** The chart notes of the period, oldest first. */
@@ -380,7 +387,7 @@ final class AnalyticsTools
             'filters' => [
                 'type' => 'object',
                 'description' => 'Only count visits that viewed a matching page, or for "event" that triggered one of these events (exact names). Values of one dimension are combined with OR, dimensions with AND. Referrers are domains such as "google.com" or "direct".',
-                'properties' => array_fill_keys(self::FILTER_DIMENSIONS, $values),
+                'properties' => ['page' => $values + ['description' => 'Page paths, e.g. ["/blog/*"]. ' . self::PATTERN_HELP]] + array_fill_keys(self::FILTER_DIMENSIONS, $values),
                 'additionalProperties' => false,
             ],
         ];
@@ -519,7 +526,7 @@ final class AnalyticsTools
                 'id' => $funnel['id'],
                 'name' => $funnel['name'],
                 'kind' => $funnel['kind'],
-                'steps' => array_map(static fn(array $step): string => self::describeStep($step), $funnel['steps']),
+                'steps' => array_map(static fn(array $step): string => self::describeSavedStep($step), $funnel['steps']),
             ], $saved)];
         }
         return ['steps' => self::conversion($analytics, self::funnelSteps($args['steps']))];
@@ -539,7 +546,7 @@ final class AnalyticsTools
                 'id' => $funnel['id'],
                 'kind' => $funnel['kind'],
                 'name' => $funnel['name'],
-                'steps' => array_map(static fn(array $step): array => $step['type'] === 'pageview' ? ['page' => $step['value']] : ['event' => $step['value']], $funnel['steps']),
+                'steps' => array_map(static fn(array $step): array => ($step['type'] === 'pageview' ? ['page' => $step['value']] : ['event' => $step['value']]) + (empty($step['entry_only']) ? [] : ['entry_only' => true]), $funnel['steps']),
             ],
             'steps' => self::conversion($analytics, $funnel['steps']),
         ];
@@ -548,7 +555,7 @@ final class AnalyticsTools
     /**
      * Visits reaching each step, and the conversion from the previous and the first step.
      *
-     * @param list<array{type: string, value: string}> $steps
+     * @param list<array{type: string, value: string, entry_only?: bool}> $steps
      */
     private static function conversion(SiteAnalytics $analytics, array $steps): array
     {
@@ -559,6 +566,7 @@ final class AnalyticsTools
             $previous = $i === 0 ? $first : $progress[$i - 1];
             $rows[] = [
                 'step' => self::describeStep($step),
+                ...self::stepDetails($analytics, $step),
                 'visits' => $progress[$i],
                 'conversion_from_previous' => $previous > 0 ? round($progress[$i] / $previous * 100, 1) : 0,
                 'conversion_from_first' => $first > 0 ? round($progress[$i] / $first * 100, 1) : 0,
@@ -584,19 +592,18 @@ final class AnalyticsTools
             return ['saved_journeys' => array_map(static fn(array $journey): array => [
                 'id' => $journey['id'],
                 'name' => $journey['name'],
-                'entry' => self::describeStep($journey['steps'][0] ?? []),
+                'entry' => self::describeSavedStep($journey['steps'][0] ?? []),
                 'exit' => self::describeStep($journey['steps'][1] ?? []),
             ], $saved)];
         }
 
         $journey = $analytics->journey($steps);
-        $exit = self::describeStep($steps[1]);
-        // Every branch of the tree stops at the exit: a path is complete when it reaches it.
+        // Every branch of the tree stops at the exit: a step without a next one is where a path completed.
         $paths = [];
-        $walk = static function (array $node, array $path) use (&$walk, &$paths, $exit): void {
+        $walk = static function (array $node, array $path) use (&$walk, &$paths): void {
             foreach ($node['children'] ?? [] as $child) {
                 $next = [...$path, self::describeStep($child)];
-                if ($next[count($next) - 1] === $exit) {
+                if ($child['children'] === []) {
                     $paths[] = ['steps' => $next, 'visits' => $child['count']];
                 } else {
                     $walk($child, $next);
@@ -608,7 +615,9 @@ final class AnalyticsTools
 
         return [
             'entry' => self::describeStep($steps[0]),
-            'exit' => $exit,
+            ...self::stepDetails($analytics, $steps[0], 'entry_'),
+            'exit' => self::describeStep($steps[1]),
+            ...self::stepDetails($analytics, $steps[1], 'exit_'),
             'entered' => $journey['entered'],
             'completed' => $journey['completed'],
             'completion_rate' => $journey['entered'] > 0 ? round($journey['completed'] / $journey['entered'] * 100, 1) : 0,
@@ -638,27 +647,34 @@ final class AnalyticsTools
         ];
     }
 
-    /** @return list<array{type: string, value: string}> */
+    /** @return list<array{type: string, value: string, entry_only?: true}> */
     private static function funnelSteps(mixed $steps): array
     {
         if (!is_array($steps) || $steps === [] || count($steps) > 12) {
             throw new InvalidArgumentException('steps must list between 1 and 12 steps, e.g. [{"page": "/pricing"}, {"event": "Signup"}].');
         }
-        return array_map(static function (mixed $step): array {
+        $clean = [];
+        foreach (array_values($steps) as $i => $step) {
             $page = is_array($step) ? self::text($step, 'page') : null;
             $event = is_array($step) ? self::text($step, 'event') : null;
             if (($page === null) === ($event === null)) {
                 throw new InvalidArgumentException('Each step needs either a page or an event, e.g. {"page": "/pricing"} or {"event": "Signup"}.');
             }
-            return $page !== null ? ['type' => 'pageview', 'value' => $page] : ['type' => 'event', 'value' => (string) $event];
-        }, array_values($steps));
+            $entryOnly = !empty($step['entry_only']);
+            if ($entryOnly && ($i > 0 || $page === null)) {
+                throw new InvalidArgumentException('entry_only only applies to the first step, when it is a page.');
+            }
+            $clean[] = ($page !== null ? ['type' => 'pageview', 'value' => $page] : ['type' => 'event', 'value' => (string) $event])
+                + ($entryOnly ? ['entry_only' => true] : []);
+        }
+        return $clean;
     }
 
     /**
      * A funnel, goal or journey to create, checked against the saved ones.
      *
-     * @param list<array{id: int, name: string, kind: string, steps: list<array<string, string>>}> $saved
-     * @return array{name: string, kind: string, steps: list<array{type: string, value: string}>}
+     * @param list<array{id: int, name: string, kind: string, steps: list<array<string, mixed>>}> $saved
+     * @return array{name: string, kind: string, steps: list<array{type: string, value: string, entry_only?: bool}>}
      */
     private static function newFunnel(array $saved, array $args): array
     {
@@ -669,8 +685,8 @@ final class AnalyticsTools
     /**
      * A saved funnel, goal or journey with its new name or steps. Its kind stays the same.
      *
-     * @param list<array{id: int, name: string, kind: string, steps: list<array<string, string>>}> $saved
-     * @return array{id: int, name: string, kind: string, steps: list<array<string, string>>}
+     * @param list<array{id: int, name: string, kind: string, steps: list<array<string, mixed>>}> $saved
+     * @return array{id: int, name: string, kind: string, steps: list<array<string, mixed>>}
      */
     private static function editedFunnel(array $saved, array $args): array
     {
@@ -692,7 +708,7 @@ final class AnalyticsTools
     /**
      * Steps for a funnel of this kind: a goal has exactly one, a journey two.
      *
-     * @return list<array{type: string, value: string}>
+     * @return list<array{type: string, value: string, entry_only?: bool}>
      */
     private static function kindSteps(string $kind, mixed $steps): array
     {
@@ -727,7 +743,36 @@ final class AnalyticsTools
 
     private static function describeStep(array $step): string
     {
-        return ($step['type'] ?? '') === 'pageview' ? 'Page ' . ($step['value'] ?? '') : 'Event ' . ($step['value'] ?? '');
+        return match ($step['type'] ?? '') {
+            'pageview' => 'Page ',
+            // Stands for the middle of a long path, see FunnelsReport::journey().
+            'more' => '',
+            default => 'Event ',
+        } . ($step['value'] ?? '');
+    }
+
+    /** A step in a list of saved funnels, where nothing else tells its options. */
+    private static function describeSavedStep(array $step): string
+    {
+        return self::describeStep($step) . (empty($step['entry_only']) ? '' : ' (visit starts here)');
+    }
+
+    /**
+     * What a step stands for: the number of pages of a pattern, and whether the visit starts on it.
+     *
+     * @param array{type: string, value: string, entry_only?: bool} $step
+     * @return array<string, int|true>
+     */
+    private static function stepDetails(SiteAnalytics $analytics, array $step, string $prefix = ''): array
+    {
+        $details = [];
+        if ($step['type'] === 'pageview' && PagePattern::isPattern($step['value'])) {
+            $details[$prefix . 'matched_pages'] = count($analytics->pagesMatching($step['value']));
+        }
+        if (!empty($step['entry_only'])) {
+            $details['entry_only'] = true;
+        }
+        return $details;
     }
 
     /** @param list<string> $allowed */

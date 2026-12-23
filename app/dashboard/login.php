@@ -6,6 +6,7 @@ use Delight\Auth\AuthException;
 use Delight\Auth\TooManyRequestsException;
 use Petitstats\Auth\Auth;
 use Petitstats\Auth\Csrf;
+use Petitstats\Http\Asset;
 use Petitstats\Http\View;
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -24,6 +25,7 @@ if (Auth::user()) {
     exit;
 }
 $error = '';
+$email = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !Csrf::isValid()) {
     $error = 'This page expired. Please try again.';
 } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -40,4 +42,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !Csrf::isValid()) {
         $error = 'Incorrect email address or password.';
     }
 }
-echo View::render('auth/login', ['title' => 'Sign in | Petitstats', 'error' => $error], 'layouts/auth');
+echo View::render('auth/login', [
+    'title' => 'Sign in | Petitstats',
+    'error' => $error,
+    'email' => $email,
+    'showcase' => 'auth/showcase',
+    'scripts' => [Asset::url('/dashboard/src/assets/js/password-strength.js')],
+], 'layouts/auth');

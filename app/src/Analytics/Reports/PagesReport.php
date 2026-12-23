@@ -16,6 +16,19 @@ final class PagesReport
     ) {}
 
     /**
+     * Every page the website ever recorded, by path.
+     *
+     * @return list<string>
+     */
+    public function recorded(): array
+    {
+        $pages = array_column($this->query->rows("SELECT DISTINCT COALESCE(json_extract(action, '$.data.path'), '/') AS path FROM user_activity WHERE json_extract(action, '$.name') = 'pageview'"), 'path');
+        $pages = array_values(array_unique(array_map(static fn(mixed $path): string => (string) $path ?: '/', $pages)));
+        sort($pages, SORT_STRING);
+        return $pages;
+    }
+
+    /**
      * Most viewed pages, with their share of all pageviews. `$search` keeps the
      * pages whose path contains it (case-insensitive).
      */

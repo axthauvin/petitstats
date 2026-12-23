@@ -15,6 +15,8 @@ use Petitstats\Database\DatabaseConnection;
  *
  *   ?filter_page[]=/pricing&filter_page[]=/blog&filter_referrer[]=google.com
  *   => sessions that viewed (/pricing OR /blog) AND came from google.com
+ *
+ * A page may be a PagePattern, such as /blog/*.
  */
 final class AnalyticsFilters
 {
@@ -105,7 +107,13 @@ final class AnalyticsFilters
                 continue;
             }
 
-            if ($dimension === 'source') {
+            if ($dimension === 'page') {
+                $values = self::matchingPages($db, $values, $startDate, $endDate);
+            }
+            if (!$values) {
+                // No page of the period matches the patterns.
+                $condition = '1 = 0';
+            } elseif ($dimension === 'source') {
                 $condition = self::sourceCondition($db, $values, $startDate, $endDate, $params, $i);
             } else {
                 $placeholders = [];
@@ -138,6 +146,47 @@ final class AnalyticsFilters
         return ' AND session_id IN (SELECT session_id FROM temp.ml_filtered_sessions)';
     }
 
+    /**
+     * The pages with their patterns replaced by the period's pages they match.
+     *
+     * @param string[] $pages
+     * @return list<string>
+     */
+    private static function matchingPages(DatabaseConnection $db, array $pages, string $startDate, string $endDate): array
+    {
+        $patterns = array_filter($pages, PagePattern::isPattern(...));
+        $matching = array_diff($pages, $patterns);
+        if ($patterns) {
+            $recorded = array_map(strval(...), self::distinctValues($db, self::EXPRESSIONS['page'], $startDate, $endDate));
+            foreach ($patterns as $pattern) {
+                array_push($matching, ...PagePattern::filter($pattern, $recorded));
+            }
+        }
+        return array_values(array_unique($matching));
+    }
+
+    /**
+     * The values an SQL expression takes on the pageviews of the period.
+     *
+     * @param array<string, string> $params placeholders of $where
+     * @return list<?string>
+     */
+    private static function distinctValues(DatabaseConnection $db, string $expression, string $startDate, string $endDate, string $where = '', array $params = []): array
+    {
+        $stmt = $db->prepare("SELECT DISTINCT {$expression} as value FROM user_activity
+                              WHERE timestamp >= :start AND timestamp <= :end
+                                AND json_extract(action, '$.name') = 'pageview' {$where}");
+        foreach ([':start' => $startDate, ':end' => $endDate] + $params as $name => $value) {
+            $stmt->bindValue($name, $value, SQLITE3_TEXT);
+        }
+        $result = $stmt->execute();
+        $values = [];
+        while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
+            $values[] = $row['value'] === null ? null : (string) $row['value'];
+        }
+        return $values;
+    }
+
     private const REFERRER = "json_extract(action, '$.data.referrer')";
     private const UTM_SOURCE = "COALESCE(json_extract(action, '$.data.utm_source'), json_extract(action, '$.data.utm.utm_source'))";
 
@@ -161,27 +210,11 @@ final class AnalyticsFilters
             $params[$name] = $value;
             return $name;
         };
-        $distinct = static function (string $expression, string $where = '', array $whereParams = []) use ($db, $startDate, $endDate): array {
-            $stmt = $db->prepare("SELECT DISTINCT {$expression} as value FROM user_activity
-                                  WHERE timestamp >= :start AND timestamp <= :end
-                                    AND json_extract(action, '$.name') = 'pageview' {$where}");
-            $stmt->bindValue(':start', $startDate, SQLITE3_TEXT);
-            $stmt->bindValue(':end', $endDate, SQLITE3_TEXT);
-            foreach ($whereParams as $name => $value) {
-                $stmt->bindValue($name, $value, SQLITE3_TEXT);
-            }
-            $result = $stmt->execute();
-            $values = [];
-            while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-                $values[] = $row['value'] === null ? null : (string) $row['value'];
-            }
-            return $values;
-        };
         $hasReferrer = static fn(?string $value): bool => $value !== null && trim($value) !== '' && strtolower(trim($value)) !== 'null';
 
         $referrers = [];
         $emptyReferrers = [];
-        foreach ($distinct(self::REFERRER) as $referrer) {
+        foreach (self::distinctValues($db, self::REFERRER, $startDate, $endDate) as $referrer) {
             if (!$hasReferrer($referrer)) {
                 if ($referrer !== null) {
                     $emptyReferrers[] = $placeholder($referrer);
@@ -195,7 +228,7 @@ final class AnalyticsFilters
         $utmSources = [];
         $withoutUtmSource = false;
         $emptyReferrerParams = array_intersect_key($params, array_flip($emptyReferrers));
-        foreach ($distinct(self::UTM_SOURCE, "AND ({$noReferrer})", $emptyReferrerParams) as $utmSource) {
+        foreach (self::distinctValues($db, self::UTM_SOURCE, $startDate, $endDate, "AND ({$noReferrer})", $emptyReferrerParams) as $utmSource) {
             if (!isset($wanted[TrafficSource::fromData(['utm_source' => $utmSource])['id']])) {
                 continue;
             }
