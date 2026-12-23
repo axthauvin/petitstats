@@ -119,58 +119,64 @@ body {
 /* ==========================================================================
    1. Standalone Portal Mode (Websites Management)
    ========================================================================== */
-.app-container.is-portal .sidebar {
-    display: none !important;
-}
-
+/* The sidebar stays on every page: only what it lists changes. */
+.app-container.is-portal .site-only,
+.app-container:not(.is-portal) .portal-only,
 .app-container.is-portal .top-header {
     display: none !important;
 }
 
 .app-container.is-portal .main-wrapper {
-    max-width: 1140px;
-    margin: 0 auto;
-    width: 100%;
-    padding: 44px 24px 64px 24px;
+    padding: 44px 32px 64px;
 }
 
-.app-container.is-portal .content-container {
+.app-container.is-portal .content-container,
+.app-container.is-portal .app-footnote {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1092px;
+    margin-inline: auto;
     padding: 0;
+}
+
+.app-container.is-portal .app-footnote {
+    margin-top: 32px;
+    text-align: center;
+}
+
+/* In the middle of the screen, not of what the sidebar leaves, once there is room for it. */
+@media (min-width: 1360px) {
+    .app-container.is-portal .main-wrapper {
+        padding-right: calc(var(--sidebar-width) + 32px);
+    }
+
+    html.nav-compact .app-container.is-portal .main-wrapper {
+        padding-right: calc(var(--sidebar-collapsed-width) + 32px);
+    }
 }
 
 .portal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    margin-bottom: 26px;
 }
 
-.portal-brand-block {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.portal-header h2 {
+    margin: 0 0 5px;
+    font-size: 25px;
 }
 
-.brand-logo-emblem {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.portal-brand-text {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--text-primary);
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-}
-
-.portal-subtitle {
-    font-size: 13px;
+.portal-header p {
+    margin: 0;
     color: var(--text-muted);
-    font-weight: 400;
+}
+
+.portal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .empty-site-onboarding { padding: 54px 20px !important; }
@@ -720,6 +726,7 @@ html.nav-compact .nav-list + .nav-section-label + .nav-list {
     border-top: 1px solid var(--border);
 }
 
+html.nav-compact .nav-item .update-dot,
 html.nav-compact .footer-link .update-dot {
     position: absolute;
     top: 7px;
@@ -804,7 +811,7 @@ html.nav-compact .user-avatar {
 }
 
 @media (min-width: 768px) and (max-width: 1099px) {
-    body:not(.embed-mode) .app-container:not(.is-portal) .main-wrapper {
+    body:not(.embed-mode) .app-container .main-wrapper {
         margin-left: var(--sidebar-collapsed-width);
     }
 }
@@ -836,11 +843,6 @@ html.nav-compact .user-avatar {
         width: 40px;
         height: 40px;
     }
-}
-
-.portal-brand-logo-img {
-    border-radius: 9px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* ==========================================================================
@@ -3927,6 +3929,8 @@ html.nav-compact .user-avatar {
     .content-container { padding: 20px 24px 40px; }
     .top-header { padding: 0 24px; }
     .app-footnote { margin-inline: 24px; }
+    .app-container.is-portal .main-wrapper { padding-inline: 20px; }
+    .websites-table th, .websites-table td { padding-inline: 10px; }
     .websites-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .chart-container-card, .full-width-chart, .breakdown-card { padding: 18px; }
     .event-stream-row { padding: 13px 18px; }
@@ -3968,10 +3972,10 @@ html.nav-compact .user-avatar {
     .range-selector select { max-width: 150px; }
     .custom-range-popover { position: fixed; top: 70px; right: 14px; left: 14px; width: auto; }
 
-    .app-container.is-portal .main-wrapper { padding: 24px 14px 40px; }
+    .app-container.is-portal .main-wrapper { padding: 24px 14px 0; }
     .portal-header { align-items: flex-start; gap: 16px; flex-direction: column; }
-    .portal-header > div:last-child { width: 100%; flex-wrap: wrap; }
-    .portal-header > div:last-child .btn-primary { flex: 1 1 170px; justify-content: center; }
+    .portal-header-actions { width: 100%; flex-wrap: wrap; }
+    .portal-header-actions .btn-primary { flex: 1 1 170px; justify-content: center; }
     .websites-kpi-grid, .umami-stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .kpi-card, .umami-stat-card { padding: 14px; min-height: 96px; }
     .kpi-number, .umami-stat-value { font-size: 23px; }
@@ -4363,7 +4367,6 @@ html.nav-compact .demo-mode-cta span {
 .guest-mode #btnBackToWebsites,
 .guest-mode #btnOpenAddSiteModal,
 .guest-mode #btnWebsitesAddSite,
-.guest-mode #btnWebsitesImport,
 .guest-mode #btnSidebarImport,
 .guest-mode #btnDeleteSession,
 .guest-mode #btnCreateFunnel,
@@ -4431,7 +4434,6 @@ html.nav-compact .demo-mode-cta span {
 /* Shown on the Settings link when a new release is available */
 .update-dot { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--primary); flex: 0 0 auto; }
 .update-dot[hidden] { display: none; }
-.update-dot--tab { position: absolute; top: 6px; right: 8px; margin: 0; }
 
 /* ==========================================================================
    Phone tab bar
@@ -4457,7 +4459,7 @@ html.nav-compact .demo-mode-cta span {
     }
 
     .app-container.is-portal .mobile-tabbar {
-        display: none;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .mobile-tabbar .nav-item,
@@ -4506,7 +4508,7 @@ html.nav-compact .demo-mode-cta span {
     }
 
     /* Keep the last rows clear of the tab bar. */
-    body:not(.embed-mode) .app-container:not(.is-portal) .main-wrapper {
+    body:not(.embed-mode) .app-container .main-wrapper {
         padding-bottom: calc(61px + env(safe-area-inset-bottom));
     }
 

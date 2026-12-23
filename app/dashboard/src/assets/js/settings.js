@@ -35,7 +35,6 @@ const SettingsPage = {
     this.setupTrackingTagEditor('internalIps', 'trackingInternalIpsInput', 'addTrackingInternalIp');
     const copySnippet = document.getElementById('copyTrackingSnippet');
     if (copySnippet) copySnippet.addEventListener('click', () => ClipboardHelper.copy(document.getElementById('trackingSnippet').value, copySnippet));
-    document.querySelectorAll('[data-settings-tab]').forEach((tab) => tab.addEventListener('click', () => this.selectTab(tab.dataset.settingsTab)));
     this.bindSubTabs();
     const timeFormat = document.getElementById('timeFormatSelect');
     if (timeFormat) {
@@ -325,8 +324,19 @@ const SettingsPage = {
   },
 
   selectTab(name) {
-    document.querySelectorAll('[data-settings-tab]').forEach((tab) => { const selected = tab.dataset.settingsTab === name; tab.classList.toggle('is-active', selected); tab.setAttribute('aria-selected', String(selected)); });
-    document.querySelectorAll('[data-settings-panel]').forEach((panel) => { panel.hidden = panel.dataset.settingsPanel !== name; });
+    const panels = [...document.querySelectorAll('[data-settings-panel]')];
+    if (!panels.some((panel) => panel.dataset.settingsPanel === name)) name = 'access';
+    panels.forEach((panel) => { panel.hidden = panel.dataset.settingsPanel !== name; });
+    document.querySelectorAll('[data-settings-tab]').forEach((link) => {
+      const selected = link.dataset.settingsTab === name;
+      (link.closest('.nav-item') || link).classList.toggle('active', selected);
+      if (selected) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+      if (!selected || !link.dataset.label) return;
+      document.getElementById('settingsTitle').textContent = link.dataset.label;
+      document.getElementById('settingsDescription').textContent = link.dataset.description;
+    });
+    window.scrollTo(0, 0);
   },
 
   /** Settings → Database: export a website or all of them, or restore an archive. */

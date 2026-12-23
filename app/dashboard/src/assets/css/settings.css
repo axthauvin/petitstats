@@ -1,17 +1,3 @@
-.settings-page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 26px;
-}
-.settings-page-header h2 {
-  margin: 2px 0 5px;
-  font-size: 25px;
-}
-.settings-page-header p {
-  margin: 0;
-  color: var(--text-muted);
-}
 .settings-eyebrow {
   font-size: 11px !important;
   text-transform: uppercase;
@@ -21,19 +7,9 @@
 }
 
 /* Sections in a column on the left, grouped; the chosen one is read on the right. */
-.settings-layout { display: grid; grid-template-columns: 236px minmax(0, 760px); gap: 28px; align-items: start; }
-.settings-tabs { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
-.settings-tab-group { padding: 14px 10px 6px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
-.settings-tab-group:first-child { padding-top: 0; }
-.settings-tab { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: var(--text-secondary); font: inherit; text-align: left; cursor: pointer; transition: var(--transition); }
-.settings-tab:hover { background: var(--bg-sidebar-hover); color: var(--text-primary); }
-.settings-tab-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; background: #fff; box-shadow: var(--shadow-raised); color: var(--text-secondary); }
-.settings-tab-text { display: flex; flex-direction: column; min-width: 0; }
-.settings-tab-text > span { font-size: 13.5px; font-weight: 550; }
-.settings-tab-text small { overflow: hidden; color: var(--text-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
-.settings-tab.is-active { background: #fff; color: var(--text-primary); box-shadow: var(--shadow-card); }
-.settings-tab.is-active .settings-tab-icon { background: linear-gradient(180deg, var(--ink-soft) 0%, var(--ink) 100%); box-shadow: var(--shadow-ink); color: #fff; }
-.settings-tab .update-dot--tab { position: absolute; top: 10px; left: 34px; }
+/* As wide as its forms, in the middle of the page. */
+#page-settings { max-width: 760px; margin-inline: auto; }
+.settings-tabs { display: none; }
 .settings-panels { min-width: 0; }
 
 .settings-card {
@@ -44,11 +20,10 @@
   margin-bottom: 16px;
   box-shadow: var(--shadow-card);
 }
-@media (max-width: 860px) {
-  .settings-layout { grid-template-columns: 1fr; gap: 16px; }
-  .settings-tabs { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
-  .settings-tab-group, .settings-tab-text small { display: none; }
-  .settings-tab { width: auto; flex-shrink: 0; }
+@media (max-width: 767px) {
+  .settings-tabs { display: flex; gap: 4px; margin: 0 -14px 16px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
+  .settings-tab { display: flex; flex-shrink: 0; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: 10px; color: var(--text-secondary); font-size: 13.5px; font-weight: 550; text-decoration: none; }
+  .settings-tab.active { background: #fff; box-shadow: var(--shadow-card); color: var(--text-primary); }
 }
 .settings-card h3 {
   font-size: 16px;
@@ -353,7 +328,6 @@
 }
 
 @media (max-width: 640px) {
-  .settings-page-header,
   .invite-form-row,
   .invite-link-row {
     flex-direction: column;

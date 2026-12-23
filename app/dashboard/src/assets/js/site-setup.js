@@ -711,7 +711,7 @@ document.addEventListener('DOMContentLoaded', () => {
         history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
         SiteSetup.open('import');
     }
-    ['btnSidebarImport', 'btnWebsitesImport'].forEach((id) => {
+    ['btnSidebarImport', 'btnPortalImport'].forEach((id) => {
         document.getElementById(id)?.addEventListener('click', (e) => {
             e.preventDefault();
             SiteSetup.open('import');

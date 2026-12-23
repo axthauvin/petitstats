@@ -139,7 +139,6 @@ const App = {
     const phone = window.matchMedia("(max-width: 767px)");
     const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1099px)");
     const isOverlay = () => phone.matches || tablet.matches;
-    const isHidden = () => document.querySelector(".app-container")?.classList.contains("is-portal");
 
     let collapsedByUser = false;
     try {
@@ -172,7 +171,7 @@ const App = {
     };
 
     const setOpen = (open, { restoreFocus = true } = {}) => {
-      if (open === isOpen || (open && isHidden())) return;
+      if (open === isOpen) return;
       isOpen = open;
       if (open) opener = document.activeElement;
       render();
@@ -492,7 +491,7 @@ const App = {
     if (!siteId) return;
 
     // Update sidebar navigation links to include ?site= parameter
-    document.querySelectorAll(".sidebar-nav .nav-item[data-page], .mobile-tabbar .nav-item[data-page]").forEach((item) => {
+    document.querySelectorAll(".sidebar-nav.site-only .nav-item[data-page], .mobile-tabbar .nav-item.site-only[data-page]").forEach((item) => {
       const page = item.dataset.page;
       const anchor = item.matches("a") ? item : item.querySelector("a");
       if (anchor && page) {
@@ -558,7 +557,8 @@ const App = {
   async handleRoute() {
     const urlParams = new URLSearchParams(window.location.search);
     let siteParam = urlParams.get("site") || urlParams.get("site_id");
-    let hash = window.location.hash.replace("#", "").trim();
+    // "#settings/tracking" opens that section of the settings.
+    let [hash, section] = window.location.hash.replace("#", "").trim().split("/");
 
     // Guests never leave the public site: no websites portal, no settings.
     if (this.isGuest) {
@@ -591,7 +591,9 @@ const App = {
       url.searchParams.delete("site");
       url.searchParams.delete("site_id");
       window.history.replaceState({}, "", url);
-      this.navigateTo("settings");
+      // From one section to another, the settings are already loaded.
+      if (this.currentPage !== "settings") this.navigateTo("settings");
+      SettingsPage.selectTab(section);
       return;
     }
 
