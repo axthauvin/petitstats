@@ -122,6 +122,7 @@ function docs_home(array $page, array $guides): string
     preg_match('/<p>.*?<\/p>/s', $page['html'], $intro);
     $icons = [
         'tracking' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        'funnels' => '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
         'privacy' => '<path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
         'operations' => '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
         'importing' => '<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
