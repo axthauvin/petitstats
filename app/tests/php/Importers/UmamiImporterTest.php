@@ -91,6 +91,25 @@ final class UmamiImporterTest extends TestCase
         $this->assertSame('Mobile', $signup['data']['device']);
     }
 
+    public function testReadsQuotedValuesThatEndWithABackslash(): void
+    {
+        $dir = sys_get_temp_dir() . '/umami-backslash-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        $csv = (string) file_get_contents(self::FIXTURES . '/website_event.csv');
+        // Umami doubles quotes, so a backslash before the closing quote is part of the value.
+        file_put_contents("{$dir}/website_event.csv", str_replace(',Home,', ',"C:\\Docs\\",', $csv));
+
+        try {
+            (new UmamiImporter(self::NOW))->import($dir, 'umami_backslash');
+            $home = $this->storedEvents('umami_backslash')[0];
+            $this->assertSame('C:\\Docs\\', $home['data']['title']);
+            $this->assertSame('Chrome', $home['data']['browser']);
+        } finally {
+            @unlink("{$dir}/website_event.csv");
+            @rmdir($dir);
+        }
+    }
+
     public function testImportsAZipArchive(): void
     {
         if (!class_exists(ZipArchive::class)) {
