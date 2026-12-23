@@ -320,6 +320,35 @@ test('MCP filters visits by the events they triggered', { skip: !hasPhp }, async
   assert.deepEqual(failed.data.pages.map((page) => page.path).sort(), ['/blog/first-post', '/pricing']);
 });
 
+test('MCP groups pages with "*" and keeps the visits that start on a step', { skip: !hasPhp }, async () => {
+  const site_id = 'private_site';
+  const steps = [{ page: '/blog/*' }, { event: 'Upload Error' }];
+  const funnel = await callTool('get_funnel', { site_id, steps });
+  assert.deepEqual(funnel.data.steps.map((step) => [step.step, step.visits, step.matched_pages]), [['Page /blog/*', 1, 1], ['Event Upload Error', 1, undefined]]);
+
+  // s2 landed on /pricing, then read the blog.
+  const entry = await callTool('get_funnel', { site_id, steps: [{ ...steps[0], entry_only: true }, steps[1]] });
+  assert.deepEqual(entry.data.steps.map((step) => step.visits), [0, 0]);
+  assert.equal(entry.data.steps[0].entry_only, true);
+
+  const typo = await callTool('get_funnel', { site_id, steps: [{ page: '/blgo/*' }] });
+  assert.equal(typo.data.steps[0].matched_pages, 0);
+
+  const journey = await callTool('get_journey', { site_id, entry: { page: '/pric*', entry_only: true }, exit: { page: '/blog/*' } });
+  assert.deepEqual([journey.data.entered, journey.data.completed, journey.data.entry_matched_pages, journey.data.exit_matched_pages], [2, 1, 1, 1]);
+  assert.deepEqual(journey.data.top_paths, [{ steps: ['Page /blog/first-post'], visits: 1 }]);
+
+  const overview = await callTool('get_overview', { site_id, filters: { page: ['/blog/*'] } });
+  assert.equal(overview.data.summary.visits.value, 1);
+
+  // What the Save button of the chart sends back.
+  const preview = await callTool('preview_funnel', { site_id, name: 'Landed on pricing', steps: [{ page: '/pric*', entry_only: true }] });
+  assert.deepEqual(preview.data.preview.steps, [{ page: '/pric*', entry_only: true }]);
+
+  assert.match((await callTool('get_funnel', { site_id, steps: [{ page: '/' }, { page: '/pricing', entry_only: true }] })).text, /first step/);
+  assert.match((await callTool('get_funnel', { site_id, steps: [{ event: 'Signup', entry_only: true }] })).text, /first step/);
+});
+
 test('MCP reports invalid tool arguments to the model', { skip: !hasPhp }, async () => {
   assert.match((await callTool('get_overview')).text, /site_id is required/);
   assert.match((await callTool('get_overview', { site_id: 'nope' })).text, /does not exist/);
@@ -372,6 +401,10 @@ test('a token allowed to edit creates and edits funnels, goals and journeys', { 
   `], { env: phpEnv() });
   const rows = JSON.parse(dashboard.stdout.toString());
   assert.deepEqual(JSON.parse(rows[1].steps), [{ type: 'pageview', value: '/blog/first-post', label: '/blog/first-post' }, { type: 'event', value: 'Upload Error', label: 'Upload Error' }]);
+
+  const landing = await write('create_funnel', { kind: 'goal', name: 'Landed on pricing', steps: [{ page: '/pric*', entry_only: true }] });
+  const relabelled = await write('update_funnel', { id: landing.data.saved.id, name: 'Landing on pricing' });
+  assert.deepEqual(relabelled.data.saved.steps, ['Page /pric* (visit starts here)'], 'Renaming keeps the option.');
 
   const renamed = await write('update_funnel', { id: 2, name: 'Blog to errors' });
   assert.deepEqual(renamed.data.saved.steps, ['Page /blog/first-post', 'Event Upload Error']);

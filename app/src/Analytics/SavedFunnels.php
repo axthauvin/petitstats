@@ -37,9 +37,10 @@ final class SavedFunnels
 
     /**
      * Validates steps: each one a page (`pageview`) or a custom event, with an
-     * optional label.
+     * optional label. `entry_only`, on a first step that is a page, only counts
+     * the visits that started on it.
      *
-     * @return list<array{type: string, value: string, label: string}>
+     * @return list<array{type: string, value: string, label: string, entry_only?: true}>
      */
     private static function cleanSteps(mixed $steps): array
     {
@@ -47,14 +48,15 @@ final class SavedFunnels
             throw new InvalidArgumentException('Add between 1 and ' . self::MAX_STEPS . ' steps.');
         }
         $out = [];
-        foreach ($steps as $step) {
+        foreach (array_values($steps) as $i => $step) {
             $type = ($step['type'] ?? '') === 'pageview' ? 'pageview' : 'event';
             $value = trim((string) ($step['value'] ?? ''));
             $label = trim((string) ($step['label'] ?? ''));
             if ($value === '') {
                 throw new InvalidArgumentException('Every step needs an event or page.');
             }
-            $out[] = ['type' => $type, 'value' => mb_substr($value, 0, 180), 'label' => mb_substr($label ?: $value, 0, 80)];
+            $out[] = ['type' => $type, 'value' => mb_substr($value, 0, 180), 'label' => mb_substr($label ?: $value, 0, 80)]
+                + ($i === 0 && $type === 'pageview' && !empty($step['entry_only']) ? ['entry_only' => true] : []);
         }
         return $out;
     }

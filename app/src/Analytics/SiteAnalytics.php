@@ -37,6 +37,8 @@ final class SiteAnalytics
 
     private readonly ReportQuery $query;
     private readonly SummaryReport $summary;
+    /** @var list<string>|null */
+    private ?array $recordedPages = null;
 
     /** @param array<string, string[]> $filters see AnalyticsFilters::fromRequest() */
     public function __construct(DatabaseConnection $db, string $siteId, Period $period, array $filters = [])
@@ -92,6 +94,26 @@ final class SiteAnalytics
         return (new PagesReport($this->query, $this->summary))->top($limit, $search);
     }
 
+    /**
+     * @see PagesReport::recorded()
+     * @return list<string>
+     */
+    public function recordedPages(): array
+    {
+        return $this->recordedPages ??= (new PagesReport($this->query, $this->summary))->recorded();
+    }
+
+    /**
+     * The pages ever recorded that a page of a funnel or filter stands for.
+     *
+     * @see PagePattern
+     * @return list<string>
+     */
+    public function pagesMatching(string $pattern): array
+    {
+        return PagePattern::filter($pattern, $this->recordedPages());
+    }
+
     /** @see ReferrersReport::top() */
     public function topReferrers(int $limit = 100): array
     {
@@ -112,7 +134,7 @@ final class SiteAnalytics
 
     /**
      * @see FunnelsReport::progress()
-     * @param list<array{type: string, value: string}> $steps
+     * @param list<array{type: string, value: string, entry_only?: bool}> $steps
      * @return list<int>
      */
     public function funnelProgress(array $steps): array
@@ -121,9 +143,19 @@ final class SiteAnalytics
     }
 
     /**
+     * @see FunnelsReport::progressOfAll()
+     * @param list<list<array{type: string, value: string, entry_only?: bool}>> $funnels
+     * @return list<list<int>>
+     */
+    public function funnelsProgress(array $funnels): array
+    {
+        return (new FunnelsReport($this->query))->progressOfAll($funnels);
+    }
+
+    /**
      * @see FunnelsReport::journey()
      *
-     * @param list<array{type: string, value: string}> $steps
+     * @param list<array{type: string, value: string, entry_only?: bool}> $steps
      */
     public function journey(array $steps, bool $allTime = false): array
     {
@@ -132,7 +164,7 @@ final class SiteAnalytics
 
     /**
      * @see FunnelsReport::saved()
-     * @return list<array{id: int, name: string, kind: string, steps: list<array{type: string, value: string, label?: string}>}>
+     * @return list<array{id: int, name: string, kind: string, steps: list<array{type: string, value: string, label?: string, entry_only?: bool}>}>
      */
     public function savedFunnels(): array
     {
