@@ -109,11 +109,11 @@ class UmamiImporter extends BaseImporter
             $sampleRows = 0;
             $handle = fopen($found['website_event'], 'r');
             if ($handle) {
-                $header = fgetcsv($handle) ?: [];
+                $header = fgetcsv($handle, escape: '') ?: [];
                 $hostIdx = array_search('hostname', $header);
                 $sessionIdx = array_search('session_id', $header);
                 $dateIdx = array_search('created_at', $header);
-                while (($row = fgetcsv($handle)) !== false) {
+                while (($row = fgetcsv($handle, escape: '')) !== false) {
                     // The website address is clear from the first rows.
                     if ($sampleRows++ < 500 && $hostIdx !== false && !empty($row[$hostIdx]) && $row[$hostIdx] !== '\N') {
                         $h = trim($row[$hostIdx]);
@@ -184,7 +184,7 @@ class UmamiImporter extends BaseImporter
             if (!empty($csvFiles['event_data']) && file_exists($csvFiles['event_data'])) {
                 $edHandle = fopen($csvFiles['event_data'], 'r');
                 if ($edHandle) {
-                    $edHeader = fgetcsv($edHandle);
+                    $edHeader = fgetcsv($edHandle, escape: '');
                     $eidIdx = array_search('event_id', $edHeader ?: []);
                     $keyIdx = array_search('data_key', $edHeader ?: []);
                     $strIdx = array_search('string_value', $edHeader ?: []);
@@ -192,7 +192,7 @@ class UmamiImporter extends BaseImporter
                     $typeIdx = array_search('data_type', $edHeader ?: []);
 
                     if ($eidIdx !== false && $keyIdx !== false) {
-                        while (($row = fgetcsv($edHandle)) !== false) {
+                        while (($row = fgetcsv($edHandle, escape: '')) !== false) {
                             $eid = $row[$eidIdx] ?? '';
                             $key = $row[$keyIdx] ?? '';
                             if ($eid === '' || $key === '') {
@@ -231,7 +231,7 @@ class UmamiImporter extends BaseImporter
                 throw new RuntimeException("Unable to open website_event.csv for reading.");
             }
 
-            $weHeader = fgetcsv($weHandle);
+            $weHeader = fgetcsv($weHandle, escape: '');
             if (!$weHeader) {
                 fclose($weHandle);
                 throw new RuntimeException("website_event.csv is empty.");
@@ -259,7 +259,7 @@ class UmamiImporter extends BaseImporter
 
             $insertStmt = $db->prepare("INSERT INTO user_activity (session_id, visitor_id, action, timestamp) VALUES (:session_id, :visitor_id, :action, :timestamp)");
 
-            while (($row = fgetcsv($weHandle)) !== false) {
+            while (($row = fgetcsv($weHandle, escape: '')) !== false) {
                 $get = fn(string $col) => isset($colMap[$col], $row[$colMap[$col]]) ? $this->cleanVal($row[$colMap[$col]]) : null;
 
                 $sessionId = $get('session_id') ?: ('sess_' . uniqid());

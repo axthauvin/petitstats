@@ -59,6 +59,7 @@
                         <span class="nav-title">Websites</span>
                     </a>
                 </li>
+                <?php if (($authUser['role'] ?? '') === 'admin'): ?>
                 <li class="nav-item">
                     <button type="button" id="btnPortalImport" title="Import from Umami, GA4, Plausible...">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -69,6 +70,7 @@
                         <span class="nav-title">Import Data</span>
                     </button>
                 </li>
+                <?php endif; ?>
             </ul>
             <h2 class="nav-section-label" id="navLabelSettings">Settings</h2>
             <ul class="nav-list" aria-labelledby="navLabelSettings">
@@ -151,7 +153,7 @@
                 </li>
             </ul>
 
-            <?php if (empty($isGuest)): ?>
+            <?php if (($authUser['role'] ?? '') === 'admin'): ?>
             <h2 class="nav-section-label" id="navLabelIngestion">Data Ingestion</h2>
             <ul class="nav-list" aria-labelledby="navLabelIngestion">
                 <li class="nav-item">

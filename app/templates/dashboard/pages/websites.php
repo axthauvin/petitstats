@@ -6,6 +6,8 @@
             <p>Every website you track, at a glance.</p>
         </div>
         <div class="portal-header-actions">
+            <?php if (($authUser['role'] ?? '') === 'admin'): ?>
+            <!-- Adding or importing a website is reserved to administrators. -->
             <button type="button" class="btn-primary" id="btnWebsitesAddSite">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -13,6 +15,7 @@
                 </svg>
                 Add New Website
             </button>
+            <?php endif; ?>
         </div>
     </div>
 
