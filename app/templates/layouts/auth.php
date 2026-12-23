@@ -6,7 +6,8 @@
  * @var string $content
  * @var string|null $cardClass
  * @var string|null $showcase template shown next to the card on wide screens
- * @var list<string>|null $headScripts
+ * @var string|null $bodyClass
+ * @var list<string>|null $styles
  * @var list<string>|null $scripts
  */
 
@@ -27,11 +28,11 @@ use Petitstats\Http\View;
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/auth.css') ?>">
-        <?php foreach ($headScripts ?? [] as $script): ?>
-            <script src="<?= htmlspecialchars($script) ?>"></script>
+        <?php foreach ($styles ?? [] as $style): ?>
+            <link rel="stylesheet" href="<?= htmlspecialchars($style) ?>">
         <?php endforeach; ?>
     </head>
-    <body<?= isset($showcase) ? ' class="has-showcase"' : '' ?>>
+    <body class="<?= htmlspecialchars($bodyClass ?? (isset($showcase) ? 'has-showcase' : '')) ?>">
         <main class="auth-card<?= isset($cardClass) ? ' ' . htmlspecialchars($cardClass) : '' ?>">
             <div class="auth-brand"><img src="/dashboard/src/assets/logo.svg" width="34" height="34" alt="">Petitstats</div>
             <?= $content ?>

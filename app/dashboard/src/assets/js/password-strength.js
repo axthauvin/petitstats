@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll("[data-password-strength]").forEach((input) => {
     const meter = input.closest("form").querySelector(".password-strength");
+    const hint = meter.querySelector("p").textContent;
     const update = () => {
       const password = input.value;
       const checks = [
@@ -22,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ];
       const score = checks.filter(Boolean).length;
       const labels = [
-        "Enter a password",
+        hint,
         "Weak password",
         "Fair password",
         "Good password",

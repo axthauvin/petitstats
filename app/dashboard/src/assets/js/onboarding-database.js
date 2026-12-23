@@ -10,8 +10,7 @@
     const setChoice = () => {
         const remote = [...storage].some((radio) => radio.checked && radio.value === 'remote');
         databaseDriver.value = remote ? remoteDriver.value : 'sqlite';
-        button.textContent = remote ? 'Continue to server setup' : 'Continue with SQLite';
-        document.querySelectorAll('[data-storage-option]').forEach((option) => option.classList.toggle('is-selected', option.dataset.storageOption === (remote ? 'remote' : 'sqlite')));
+        button.textContent = remote ? 'Continue' : 'Continue with SQLite';
     };
     const showStage = (stage) => {
         choiceStage.hidden = stage !== 'choice';
@@ -22,9 +21,17 @@
     remoteDriver.addEventListener('change', () => databaseDriver.value = remoteDriver.value);
     button.addEventListener('click', () => {
         if (databaseDriver.value === 'sqlite') form.requestSubmit();
-        else showStage('config');
+        else {
+            showStage('config');
+            configStage.querySelector('input').focus();
+        }
     });
-    document.getElementById('backToStorageChoice').addEventListener('click', () => showStage('choice'));
+    // From the server form, Back returns to the choice rather than to the previous step.
+    document.getElementById('backLink').addEventListener('click', (event) => {
+        if (configStage.hidden) return;
+        event.preventDefault();
+        showStage('choice');
+    });
     remoteDriver.value = databaseDriver.value === 'mariadb' ? 'mariadb' : 'mysql';
     setChoice();
     showStage(form.dataset.initialStage);

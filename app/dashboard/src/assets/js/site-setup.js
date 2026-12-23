@@ -704,6 +704,13 @@ window.SiteSetup = SiteSetup;
 
 document.addEventListener('DOMContentLoaded', () => {
     SiteSetup.init();
+    // The onboarding sends people who bring their history straight to the import.
+    const params = new URLSearchParams(location.search);
+    if (params.get('setup') === 'import') {
+        params.delete('setup');
+        history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
+        SiteSetup.open('import');
+    }
     ['btnSidebarImport', 'btnWebsitesImport'].forEach((id) => {
         document.getElementById(id)?.addEventListener('click', (e) => {
             e.preventDefault();
