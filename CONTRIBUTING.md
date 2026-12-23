@@ -106,4 +106,4 @@ Reference the issue a commit resolves in its message, for example `closes #47`.
 3. Make sure the coding standard check and the tests pass.
 4. Explain what changed and why, and link the related issue.
 
-For security issues, please do not open a public issue, contact a maintainer directly instead.
+For security issues, please do not open a public issue: follow [SECURITY.md](SECURITY.md) to report them privately.
