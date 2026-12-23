@@ -15,7 +15,7 @@
 
         <?php if (empty($isGuest)): ?>
         <!-- Back to websites button (Primary navigation out of individual site) -->
-        <a href="#websites" class="btn-back-websites" id="btnBackToWebsites" title="Back to All Websites">
+        <a href="#websites" class="btn-back-websites site-only" id="btnBackToWebsites" title="Back to All Websites">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
@@ -25,7 +25,7 @@
         <?php endif; ?>
 
         <!-- Current Active Website Info Card -->
-        <div class="sidebar-site-box" id="sidebarSiteBox" title="Current Website Analytics">
+        <div class="sidebar-site-box site-only" id="sidebarSiteBox" title="Current Website Analytics">
             <div class="site-avatar" id="sidebarSiteAvatar">
                 <img id="sidebarSiteLogo" class="site-avatar-img" src="" alt="" style="display: none;" />
                 <span id="sidebarSiteFallback" class="site-avatar-fallback">
@@ -45,7 +45,49 @@
             </div>
         </div>
 
-        <nav class="sidebar-nav" aria-label="Website analytics">
+        <?php if (empty($isGuest)): ?>
+        <!-- Outside of a website -->
+        <nav class="sidebar-nav portal-only" aria-label="Petitstats">
+            <ul class="nav-list">
+                <li class="nav-item" data-page="websites">
+                    <a href="#websites">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                            <path d="M2 12h20"></path>
+                        </svg>
+                        <span class="nav-title">Websites</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <button type="button" id="btnPortalImport" title="Import from Umami, GA4, Plausible...">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        <span class="nav-title">Import Data</span>
+                    </button>
+                </li>
+            </ul>
+            <h2 class="nav-section-label" id="navLabelSettings">Settings</h2>
+            <ul class="nav-list" aria-labelledby="navLabelSettings">
+                <?php foreach (include \Petitstats\Http\View::path('dashboard/settings-sections') as $section => [$label, $description, $icon]): ?>
+                <li class="nav-item">
+                    <a href="#settings/<?= $section ?>" data-settings-tab="<?= $section ?>" data-label="<?= $label ?>" data-description="<?= $description ?>">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $icon ?></svg>
+                        <span class="nav-title"><?= $label ?></span>
+                        <?php if ($section === 'updates'): ?>
+                        <span class="update-dot" data-update-dot title="A new Petitstats version is available" hidden></span>
+                        <?php endif; ?>
+                    </a>
+                </li>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
+        <?php endif; ?>
+
+        <nav class="sidebar-nav site-only" aria-label="Website analytics">
             <h2 class="nav-section-label" id="navLabelAnalytics">Analytics</h2>
             <ul class="nav-list" aria-labelledby="navLabelAnalytics">
                 <!-- 1. Overview -->
@@ -144,7 +186,7 @@
             </a>
         </div>
         <?php else: ?>
-        <a href="#settings" class="footer-link nav-item" data-page="settings" title="Manage users and access">
+        <a href="#settings" class="footer-link nav-item site-only" data-page="settings" title="Manage users and access">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
                 <circle cx="12" cy="12" r="3" />

@@ -8,6 +8,7 @@ use Petitstats\Database\Connections;
 use Petitstats\Sites\SiteRegistry;
 use Petitstats\Tests\PhpServer;
 use Petitstats\Tracking\CloudflareTrust;
+use Petitstats\Tracking\RefusedVisit;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -86,6 +87,22 @@ final class TrackEndpointTest extends TestCase
 
         $this->assertSame(403, $response['status']);
         $this->assertStringContainsString('Accept events from localhost', $response['body']['error']);
+    }
+
+    public function testRemembersTheDomainOfARefusedVisitUntilItIsAllowed(): void
+    {
+        RefusedVisit::forget('test_site');
+        $this->track($this->event(['site_key' => 'wrong']), ['Origin: http://localhost:3000']);
+        $this->assertNull(RefusedVisit::host((array) SiteRegistry::find('test_site')), 'Without the key, nothing is kept.');
+
+        $this->track($this->event(), ['Origin: http://localhost:3000']);
+        $this->assertSame('localhost', RefusedVisit::host((array) SiteRegistry::find('test_site')));
+        $this->track($this->event(), ['Origin: https://www.example.com']);
+        $this->assertSame('www.example.com', RefusedVisit::host((array) SiteRegistry::find('test_site')));
+
+        SiteRegistry::update('test_site', ['allowed_domains' => ['example.com', 'www.example.com']]);
+        $this->assertNull(RefusedVisit::host((array) SiteRegistry::find('test_site')));
+        RefusedVisit::forget('test_site');
     }
 
     public function testLocalhostIsAcceptedOnceEnabled(): void

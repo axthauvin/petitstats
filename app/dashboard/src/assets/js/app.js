@@ -139,7 +139,6 @@ const App = {
     const phone = window.matchMedia("(max-width: 767px)");
     const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1099px)");
     const isOverlay = () => phone.matches || tablet.matches;
-    const isHidden = () => document.querySelector(".app-container")?.classList.contains("is-portal");
 
     let collapsedByUser = false;
     try {
@@ -172,7 +171,7 @@ const App = {
     };
 
     const setOpen = (open, { restoreFocus = true } = {}) => {
-      if (open === isOpen || (open && isHidden())) return;
+      if (open === isOpen) return;
       isOpen = open;
       if (open) opener = document.activeElement;
       render();
@@ -492,7 +491,7 @@ const App = {
     if (!siteId) return;
 
     // Update sidebar navigation links to include ?site= parameter
-    document.querySelectorAll(".sidebar-nav .nav-item[data-page], .mobile-tabbar .nav-item[data-page]").forEach((item) => {
+    document.querySelectorAll(".sidebar-nav.site-only .nav-item[data-page], .mobile-tabbar .nav-item.site-only[data-page]").forEach((item) => {
       const page = item.dataset.page;
       const anchor = item.matches("a") ? item : item.querySelector("a");
       if (anchor && page) {
@@ -558,7 +557,8 @@ const App = {
   async handleRoute() {
     const urlParams = new URLSearchParams(window.location.search);
     let siteParam = urlParams.get("site") || urlParams.get("site_id");
-    let hash = window.location.hash.replace("#", "").trim();
+    // "#settings/tracking" opens that section of the settings.
+    let [hash, section] = window.location.hash.replace("#", "").trim().split("/");
 
     // Guests never leave the public site: no websites portal, no settings.
     if (this.isGuest) {
@@ -591,7 +591,9 @@ const App = {
       url.searchParams.delete("site");
       url.searchParams.delete("site_id");
       window.history.replaceState({}, "", url);
-      this.navigateTo("settings");
+      // From one section to another, the settings are already loaded.
+      if (this.currentPage !== "settings") this.navigateTo("settings");
+      SettingsPage.selectTab(section);
       return;
     }
 
@@ -876,131 +878,6 @@ const App = {
     }
   },
 };
-
-const ClipboardHelper = {
-  copy(text, btnElement) {
-    if (!text) return;
-
-    const doSuccess = () => {
-      if (!btnElement) return;
-      const copyIcon = btnElement.querySelector(".copy-icon");
-      const checkIcon = btnElement.querySelector(".check-icon");
-      const copyText = btnElement.querySelector(".copy-text");
-
-      btnElement.classList.add("copied");
-      if (copyIcon) copyIcon.style.display = "none";
-      if (checkIcon) checkIcon.style.display = "inline-block";
-      if (copyText) copyText.textContent = "Copied!";
-
-      clearTimeout(btnElement._copyTimer);
-      btnElement._copyTimer = setTimeout(() => {
-        btnElement.classList.remove("copied");
-        if (copyIcon) copyIcon.style.display = "inline-block";
-        if (checkIcon) checkIcon.style.display = "none";
-        if (copyText) copyText.textContent = "Copy";
-      }, 2000);
-    };
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard
-        .writeText(text)
-        .then(doSuccess)
-        .catch(() => {
-          this.fallbackCopy(text, doSuccess);
-        });
-    } else {
-      this.fallbackCopy(text, doSuccess);
-    }
-  },
-
-  fallbackCopy(text, callback) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.top = "-9999px";
-    ta.style.left = "-9999px";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try {
-      document.execCommand("copy");
-      if (callback) callback();
-    } catch (e) {
-      console.error("Copy failed", e);
-    }
-    document.body.removeChild(ta);
-  },
-
-  highlightJson(jsonStr) {
-    if (typeof jsonStr !== "string") {
-      jsonStr = JSON.stringify(jsonStr, null, 2);
-    }
-    const escaped = jsonStr
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    return escaped.replace(
-      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
-      (match) => {
-        let cls = "json-number";
-        if (/^"/.test(match)) {
-          if (/:$/.test(match)) {
-            cls = "json-key";
-          } else {
-            cls = "json-string";
-          }
-        } else if (/true|false/.test(match)) {
-          cls = "json-boolean";
-        } else if (/null/.test(match)) {
-          cls = "json-null";
-        }
-        return `<span class="${cls}">${match}</span>`;
-      },
-    );
-  },
-
-  highlightHtml(htmlStr) {
-    const escaped = String(htmlStr)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    return (
-      escaped
-        // .replace(/(&lt;\/?[a-z0-9-]+|&gt;)/gi, '<span class="html-tag">$1</span>')
-        .replace(
-          /([a-z0-9_-]+)=(&quot;.*?&quot;|&#39;.*?&#39;|".*?"|'.*?')/gi,
-          '<span class="html-attr">$1</span>=<span class="html-val">$2</span>',
-        )
-    );
-  },
-
-  init() {
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest(".btn-copy-code");
-      if (!btn) return;
-      e.preventDefault();
-      const targetSelector = btn.dataset.copyTarget;
-      let textToCopy = "";
-      if (targetSelector) {
-        const target = document.querySelector(targetSelector);
-        if (target) {
-          textToCopy =
-            target.dataset.rawText || target.innerText || target.textContent;
-        }
-      } else if (btn.dataset.copyText) {
-        textToCopy = btn.dataset.copyText;
-      }
-      if (textToCopy) {
-        this.copy(textToCopy.trim(), btn);
-      }
-    });
-  },
-};
-
-window.ClipboardHelper = ClipboardHelper;
 
 document.addEventListener("DOMContentLoaded", () => {
   App.init();

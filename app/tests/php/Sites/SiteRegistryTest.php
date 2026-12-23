@@ -92,6 +92,25 @@ final class SiteRegistryTest extends TestCase
         SiteRegistry::create('test_site', 'Again');
     }
 
+    public function testSuggestsAnIdentifierNoWebsiteUses(): void
+    {
+        SiteRegistry::save([['id' => 'my_blog', 'name' => 'My blog', 'domain' => 'example.com']]);
+
+        $this->assertSame('my_blog_2', SiteRegistry::availableId('My blog!'));
+        $this->assertSame('shop_example_com', SiteRegistry::availableId('shop.example.com'));
+        $this->assertSame('website', SiteRegistry::availableId('ブログ'));
+    }
+
+    public function testRecognizesTheDomainOfAWebsite(): void
+    {
+        foreach (['example.com', 'my-shop.example.co.uk', 'localhost', '192.168.1.10'] as $host) {
+            $this->assertTrue(SiteRegistry::isHost($host), $host);
+        }
+        foreach (['', 'example', 'not a domain', 'exa_mple.com'] as $host) {
+            $this->assertFalse(SiteRegistry::isHost($host), $host);
+        }
+    }
+
     public function testCleansTheSettingsItSaves(): void
     {
         $before = SiteRegistry::find('test_site');

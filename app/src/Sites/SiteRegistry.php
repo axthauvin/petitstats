@@ -9,6 +9,7 @@ use Petitstats\Auth\SiteTokens;
 use Petitstats\Database\Connections;
 use Petitstats\Database\DatabaseConfig;
 use Petitstats\Database\DataDirectory;
+use Petitstats\Tracking\RefusedVisit;
 use RuntimeException;
 
 /** The tracked websites and their settings, kept in sites.json. */
@@ -231,6 +232,9 @@ final class SiteRegistry
             if ($site['id'] !== $cleanId) {
                 continue;
             }
+            if (trim((string) ($input['name'] ?? '')) !== '') {
+                $site['name'] = trim((string) $input['name']);
+            }
             if (array_key_exists('domain', $input)) {
                 $site['domain'] = trim((string) $input['domain']);
             }
@@ -295,8 +299,37 @@ final class SiteRegistry
         self::save($filtered);
         // A website created later with the same ID must not inherit its stats API tokens.
         SiteTokens::revokeAllForSite($cleanId);
+        RefusedVisit::forget($cleanId);
 
         return true;
+    }
+
+    /** Whether a normalized host can be a website: a domain name, an IP address or localhost. */
+    public static function isHost(string $host): bool
+    {
+        return $host === 'localhost' || (str_contains($host, '.') && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false);
+    }
+
+    /** The website whose own domain is this one. */
+    public static function findByHost(string $host): ?array
+    {
+        foreach (self::all() as $site) {
+            if (self::normalizeHost((string) ($site['domain'] ?? '')) === $host) {
+                return $site;
+            }
+        }
+        return null;
+    }
+
+    /** An identifier no website uses yet: "My blog" → my_blog, then my_blog_2. */
+    public static function availableId(string $name): string
+    {
+        $base = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($name)), '_') ?: 'website';
+        $taken = array_column(self::all(), 'id');
+        for ($id = $base, $n = 2; in_array($id, $taken, true); $n++) {
+            $id = "{$base}_{$n}";
+        }
+        return $id;
     }
 
     /** The host of a domain or URL typed by a user, such as "example.com" for "https://Example.com/blog". */
