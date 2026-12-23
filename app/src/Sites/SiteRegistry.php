@@ -9,6 +9,7 @@ use Petitstats\Auth\SiteTokens;
 use Petitstats\Database\Connections;
 use Petitstats\Database\DatabaseConfig;
 use Petitstats\Database\DataDirectory;
+use Petitstats\Tracking\RefusedVisit;
 use RuntimeException;
 
 /** The tracked websites and their settings, kept in sites.json. */
@@ -298,6 +299,7 @@ final class SiteRegistry
         self::save($filtered);
         // A website created later with the same ID must not inherit its stats API tokens.
         SiteTokens::revokeAllForSite($cleanId);
+        RefusedVisit::forget($cleanId);
 
         return true;
     }

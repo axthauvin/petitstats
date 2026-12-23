@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Petitstats\Analytics\SiteOverview;
 use Petitstats\Auth\Auth;
+use Petitstats\Database\Connections;
 use Petitstats\Sites\SiteRegistry;
+use Petitstats\Tracking\RefusedVisit;
+use Petitstats\Tracking\TrackingAccess;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS');
@@ -33,6 +36,24 @@ try {
             throw new InvalidArgumentException('Website not found.');
         }
         echo json_encode(['success' => true, 'site' => $site]);
+        exit;
+    }
+    // What the last step of the onboarding waits for: a first visit, or one refused because of its domain.
+    if ($action === 'install-status') {
+        Auth::requireAdmin();
+        $site = SiteRegistry::find((string) ($_GET['id'] ?? ''));
+        if (!$site) {
+            throw new InvalidArgumentException('Website not found.');
+        }
+        $refused = RefusedVisit::host($site);
+        echo json_encode([
+            'received' => (bool) Connections::forSite($site['id'])->querySingle('SELECT MAX(timestamp) FROM user_activity'),
+            'refused_host' => $refused,
+            'refused_is_local' => $refused !== null && TrackingAccess::isLocal($refused),
+            'domain' => $site['domain'],
+            'allowed_domains' => $site['allowed_domains'],
+            'allow_localhost' => !empty($site['allow_localhost']),
+        ], JSON_UNESCAPED_SLASHES);
         exit;
     }
     if ($method === 'PATCH' || $action === 'update-config') {
