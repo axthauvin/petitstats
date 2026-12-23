@@ -5,11 +5,13 @@
  * @var string $title
  * @var string $content
  * @var string|null $cardClass
+ * @var string|null $showcase template shown next to the card on wide screens
  * @var list<string>|null $headScripts
  * @var list<string>|null $scripts
  */
 
 use Petitstats\Http\Asset;
+use Petitstats\Http\View;
 
 ?><!doctype html>
 <html lang="en">
@@ -21,16 +23,20 @@ use Petitstats\Http\Asset;
         <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
         <link rel="apple-touch-icon" href="/favicon.png">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/auth.css') ?>">
         <?php foreach ($headScripts ?? [] as $script): ?>
             <script src="<?= htmlspecialchars($script) ?>"></script>
         <?php endforeach; ?>
     </head>
-    <body>
+    <body<?= isset($showcase) ? ' class="has-showcase"' : '' ?>>
         <main class="auth-card<?= isset($cardClass) ? ' ' . htmlspecialchars($cardClass) : '' ?>">
-            <img src="/dashboard/src/assets/logo.svg" width="44" height="44" alt="Petitstats">
+            <div class="auth-brand"><img src="/dashboard/src/assets/logo.svg" width="34" height="34" alt="">Petitstats</div>
             <?= $content ?>
         </main>
+        <?= isset($showcase) ? View::render($showcase) : '' ?>
         <?php foreach ($scripts ?? [] as $script): ?>
             <script src="<?= htmlspecialchars($script) ?>"></script>
         <?php endforeach; ?>

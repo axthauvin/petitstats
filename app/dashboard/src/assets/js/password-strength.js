@@ -11,8 +11,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll("[data-password-strength]").forEach((input) => {
     const meter = input.closest("form").querySelector(".password-strength");
-    const toggle = input.parentElement.querySelector(".password-toggle");
-    setToggleIcon(toggle, "eye");
     const update = () => {
       const password = input.value;
       const checks = [
@@ -35,7 +33,11 @@ document.addEventListener("DOMContentLoaded", () => {
       meter.querySelector("p").textContent = labels[password ? score : 0];
     };
     input.addEventListener("input", update);
+  });
 
+  document.querySelectorAll(".password-toggle").forEach((toggle) => {
+    const input = toggle.parentElement.querySelector("input");
+    setToggleIcon(toggle, "eye");
     toggle.addEventListener("click", () => {
       const showing = input.type === "text";
       input.type = showing ? "password" : "text";
