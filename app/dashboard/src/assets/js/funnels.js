@@ -3,6 +3,8 @@ const FunnelsPage = {
   activeId: null,
   activeKind: "funnel",
   builderSteps: [],
+  /** The pages each pattern typed in the builder stands for, once the server told. */
+  matchingPages: {},
   init() {
     document
       .getElementById("btnCreateFunnel")
@@ -64,6 +66,9 @@ const FunnelsPage = {
     const el = document.createElement("span");
     el.textContent = value || "";
     return el.innerHTML;
+  },
+  escAttr(value) {
+    return this.esc(value).replace(/"/g, "&quot;");
   },
   emptyStateMarkup() {
     const labels = this.kindLabels();
@@ -179,11 +184,21 @@ const FunnelsPage = {
         const retained = i ? (previous ? (count / previous) * 100 : 0) : 100;
         // Nobody reached the previous step, so nobody could drop off.
         const lost = i && previous ? Math.max(0, 100 - retained) : 0;
-        return `<article class="funnel-stage"><div class="funnel-column-chart"><span class="funnel-bar-percent">${progress.toFixed(1)}%</span><div class="funnel-bar-slot"><div class="funnel-bar-stack" style="height:${Math.max(previousProgress, 3)}%"><div class="funnel-vertical-bar" style="height:${Math.max(retainedHeight, 3)}%"></div></div></div></div><div class="funnel-column-details"><div class="funnel-stage-top"><span class="funnel-step-number">${i + 1}</span><div class="funnel-stage-name"><strong>${this.esc(step.label || step.value)}</strong><span>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</span></div></div><div class="funnel-stage-stat"><strong>${count.toLocaleString()}</strong><span>visitors</span></div><div class="funnel-stage-footer">${i ? `<span>${retained.toFixed(1)}% continued</span><span class="funnel-drop">−${lost.toFixed(1)}% dropped off</span>` : "<span>Starting point</span>"}</div></div></article>`;
+        return `<article class="funnel-stage"><div class="funnel-column-chart"><span class="funnel-bar-percent">${progress.toFixed(1)}%</span><div class="funnel-bar-slot"><div class="funnel-bar-stack" style="height:${Math.max(previousProgress, 3)}%"><div class="funnel-vertical-bar" style="height:${Math.max(retainedHeight, 3)}%"></div></div></div></div><div class="funnel-column-details"><div class="funnel-stage-top"><span class="funnel-step-number">${i + 1}</span><div class="funnel-stage-name"><strong>${this.esc(step.label || step.value)}</strong><span>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</span></div></div><div class="funnel-stage-stat"><strong>${count.toLocaleString()}</strong><span>visitors</span></div><div class="funnel-stage-footer">${i ? `<span>${retained.toFixed(1)}% continued</span><span class="funnel-drop">−${lost.toFixed(1)}% dropped off</span>` : "<span>Starting point</span>"}</div>${this.stepNotes(step)}</div></article>`;
       })
       .join("");
     const stats = this.headStats([["Started", first.toLocaleString()], ["Completed", completed.toLocaleString()], ["Conversion", `${rate.toFixed(1)}%`]]);
     return `${this.analysisHeader(funnel, `${funnel.steps.length} steps · selected period`, stats)}<div class="funnel-flow" style="--steps:${funnel.steps.length}">${steps}</div><div class="funnel-chart-legend"><span><i class="legend-visitors"></i> Visitors who continued</span><span><i class="legend-dropoff"></i> Dropped off</span></div>`;
+  },
+  /** The pages a "*" stands for and whether the visit starts on the step, under its name. */
+  stepNotes(step) {
+    const notes = [];
+    if (step.matched_pages !== undefined) notes.push(step.matched_pages ? `<span>${this.pageCount(step.matched_pages)}</span>` : '<span class="is-empty">No page matches yet</span>');
+    if (step.entry_only) notes.push("<span>Visit starts here</span>");
+    return notes.length ? `<div class="funnel-step-notes">${notes.join("")}</div>` : "";
+  },
+  pageCount(count) {
+    return `${count.toLocaleString()} page${count === 1 ? "" : "s"}`;
   },
   analysisHeader(funnel, context = "Selected period", stats = "") {
     return `<div class="funnel-workspace-head"><div class="funnel-head-title"><div class="funnel-context">${context}</div><h2>${this.esc(funnel.name)}</h2></div>${stats}<div class="funnel-actions"><button data-edit-analysis class="btn-secondary-funnel" type="button">Edit</button><button data-delete-analysis class="btn-delete-funnel" type="button" title="Delete" aria-label="Delete">${Icons.get("x", { size: 14 })}</button></div></div>`;
@@ -191,7 +206,7 @@ const FunnelsPage = {
   goalMarkup(goal) {
     const audience = this.data?.audience || 0; const reached = goal.progress.at(-1) || 0; const rate = audience ? reached / audience * 100 : 0; const step = goal.steps[0] || {};
     const stats = this.headStats([["All visitors", audience.toLocaleString()], ["Reached", reached.toLocaleString()], ["Conversion", `${rate.toFixed(1)}%`]]);
-    return `${this.analysisHeader(goal, "Selected period", stats)}<section class="goal-result"><div class="goal-result-top"><div><span class="goal-result-label">Goal condition</span><h3>${this.esc(step.label || step.value)}</h3><p>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</p></div><strong>${rate.toFixed(1)}%</strong></div><div class="goal-ratio"><div style="width:${Math.max(rate, 1)}%"></div></div><p class="goal-result-caption"><b>${reached.toLocaleString()}</b> of ${audience.toLocaleString()} visitors reached this goal.</p></section>`;
+    return `${this.analysisHeader(goal, "Selected period", stats)}<section class="goal-result"><div class="goal-result-top"><div><span class="goal-result-label">Goal condition</span><h3>${this.esc(step.label || step.value)}</h3><p>${step.type === "pageview" ? "Page view" : "Event"} · ${this.esc(step.value)}</p>${this.stepNotes(step)}</div><strong>${rate.toFixed(1)}%</strong></div><div class="goal-ratio"><div style="width:${Math.max(rate, 1)}%"></div></div><p class="goal-result-caption"><b>${reached.toLocaleString()}</b> of ${audience.toLocaleString()} visitors reached this goal.</p></section>`;
   },
   journeyMarkup(journey) {
     const data = journey.journey || { entered: 0, completed: 0, tree: { children: [] } }; const start = journey.steps[0] || {}; const exit = journey.steps[1] || {}; const usingFallback = !data.completed && data.fallback?.completed; const displayData = usingFallback ? data.fallback : data; const tree = displayData.tree || { children: [] };
@@ -199,12 +214,12 @@ const FunnelsPage = {
     const renderNode = (node, parentCount, id, depth) => {
       const rate = parentCount ? node.count / parentCount * 100 : 0; const hasChildren = Boolean(node.children?.length); const expanded = this.journeyExpanded.has(id);
       const children = hasChildren ? `<div class="journey-tree-children" ${expanded ? "" : "hidden"}>${node.children.map((child, index) => renderNode(child, node.count, `${id}-${index}`, depth + 1)).join("")}</div>` : "";
-      return `<div class="journey-tree-node journey-tree-depth-${depth}"><article class="journey-tree-card"><span class="journey-tree-dot"></span><div><strong>${this.esc(node.value)}</strong><span>${node.type === "pageview" ? "Page view" : "Event"}</span></div><div class="journey-tree-count"><strong>${node.count.toLocaleString()}</strong><span>${rate.toFixed(1)}%</span></div>${hasChildren ? `<button class="journey-tree-toggle" data-toggle-journey="${id}" type="button" aria-expanded="${expanded}" aria-label="${expanded ? "Hide" : "Show"} next paths">${expanded ? "−" : "+"}</button>` : '<span class="journey-tree-leaf"></span>'}</article>${children}</div>`;
+      return `<div class="journey-tree-node journey-tree-depth-${depth}"><article class="journey-tree-card"><span class="journey-tree-dot"></span><div><strong>${this.esc(node.value)}</strong><span>${node.type === "pageview" ? "Page view" : node.type === "more" ? "Long path, shortened" : "Event"}</span></div><div class="journey-tree-count"><strong>${node.count.toLocaleString()}</strong><span>${rate.toFixed(1)}%</span></div>${hasChildren ? `<button class="journey-tree-toggle" data-toggle-journey="${id}" type="button" aria-expanded="${expanded}" aria-label="${expanded ? "Hide" : "Show"} next paths">${expanded ? "−" : "+"}</button>` : '<span class="journey-tree-leaf"></span>'}</article>${children}</div>`;
     };
     // Several journeys share the page, so branch ids start with the journey's own id.
     const branches = tree.children?.length ? `<div class="journey-tree-branches">${tree.children.map((child, index) => renderNode(child, displayData.completed, `${journey.id}-${index}`, 1)).join("")}</div>` : '<div class="journey-empty">No visitor completed a path from this entry to this exit in the selected period.</div>';
     const fallbackNote = usingFallback ? '<div class="journey-history-note">No completed route during the selected period. The tree below uses the same route across your full history.</div>' : "";
-    return `${this.analysisHeader(journey, "Selected period · actual paths")}<div class="journey-boundaries"><div><span>Entry</span><strong>${this.esc(start.label || start.value)}</strong><small>${start.type === "pageview" ? "Page view" : "Event"}</small></div><i>→</i><div><span>Exit</span><strong>${this.esc(exit.label || exit.value)}</strong><small>${exit.type === "pageview" ? "Page view" : "Event"}</small></div><b>${data.entered.toLocaleString()} entered · ${data.completed.toLocaleString()} reached exit</b></div>${fallbackNote}<section class="journey-sources journey-tree"><div class="journey-sources-head"><div><span>Paths between entry and exit</span><p>Open a branch to explore the most common completed routes.</p></div></div>${branches}</section>`;
+    return `${this.analysisHeader(journey, "Selected period · actual paths")}<div class="journey-boundaries"><div><span>Entry</span><strong>${this.esc(start.label || start.value)}</strong><small>${start.type === "pageview" ? "Page view" : "Event"}</small>${this.stepNotes(start)}</div><i>→</i><div><span>Exit</span><strong>${this.esc(exit.label || exit.value)}</strong><small>${exit.type === "pageview" ? "Page view" : "Event"}</small>${this.stepNotes(exit)}</div><b>${data.entered.toLocaleString()} entered · ${data.completed.toLocaleString()} reached exit</b></div>${fallbackNote}<section class="journey-sources journey-tree"><div class="journey-sources-head"><div><span>Paths between entry and exit</span><p>Open a branch to explore the most common completed routes.</p></div></div>${branches}</section>`;
   },
   toggleJourney(journey, id) {
     if (this.journeyExpanded.has(id)) this.journeyExpanded.delete(id);
@@ -235,11 +250,27 @@ const FunnelsPage = {
     document.querySelector(".funnel-builder-help").textContent = this.activeKind === "goal" ? "Choose the one page view or event that marks success." : this.activeKind === "journey" ? "Choose an entry and an exit. We will reveal the paths visitors actually took between them." : "Add the actions visitors should take, in order. Each step can be a page or an event, just search for it.";
     document.getElementById("builderStepsLabel").textContent = this.activeKind === "goal" ? "Goal condition" : this.activeKind === "journey" ? "Entry and exit" : "Steps";
     document.getElementById("btnSaveFunnel").textContent = `Save ${labels.singular.toLowerCase()}`;
+    this.matchingPages = {};
     this.renderBuilderSteps();
     document.getElementById("funnelBuilder").classList.add("open");
   },
   closeBuilder() {
     document.getElementById("funnelBuilder").classList.remove("open");
+  },
+  /** A page, an event, or a search while the step is empty. */
+  typeIcon(type) {
+    const paths = {
+      pageview: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+      event: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    };
+    return `<span class="builder-type-icon is-${type}" aria-hidden="true">${this.builderIcon(paths[type], 14)}</span>`;
+  },
+  builderIcon(paths, size = 15) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  },
+  stepIcon(step) {
+    return this.typeIcon(!step.value ? "search" : step.type === "event" ? "event" : "pageview");
   },
   typeLabel(type) {
     return type === "event" ? "Event" : "Page";
@@ -255,35 +286,101 @@ const FunnelsPage = {
     ];
     const options = [];
     groups.forEach((group) => group.values.slice(0, limit).forEach((value) => options.push({ type: group.type, value, group: group.title })));
+    const group = this.suggestedGroup(query.trim());
+    if (group) options.unshift({ type: "pageview", value: group, group: "Group of pages", custom: true });
     // Anything not recorded yet can still be used, as a page path or an event name.
     const exact = groups.some((group) => group.values.some((value) => value.toLowerCase() === q));
     if (q && !exact) {
       const value = query.trim();
-      options.push({ type: value.startsWith("/") ? "pageview" : "event", value, group: "Not recorded yet", custom: true });
+      if (this.isPattern(value)) options.unshift({ type: "pageview", value, group: "Group of pages", custom: true });
+      else options.push({ type: value.startsWith("/") ? "pageview" : "event", value, group: "Not recorded yet", custom: true });
     }
     const hidden = groups.reduce((total, group) => total + Math.max(0, group.values.length - limit), 0);
     return { options, hidden };
+  },
+  /** Whether a page groups several with "*". The server decides which ones, see PagePattern. */
+  isPattern(value) {
+    return /^[/*]/.test(value) && value.includes("*");
+  },
+  /** The pattern grouping the pages under what is typed: "/blog" and "/blog/" both suggest "/blog/*". */
+  suggestedGroup(typed) {
+    if (!/^\/./.test(typed) || this.isPattern(typed)) return null;
+    const folder = typed.endsWith("/") ? typed : `${typed}/`;
+    const pages = (this.data?.pages || []).filter((page) => page.startsWith(folder) && page !== folder);
+    return pages.length > 1 ? `${folder}*` : null;
+  },
+  /**
+   * The option Enter picks. While browsing, it is the current choice, so Enter
+   * never changes a step by itself. While typing, it is what was typed, or else
+   * the first result.
+   */
+  defaultOption(options, step, typed) {
+    if (!typed) return options.findIndex((option) => option.type === step.type && option.value === step.value);
+    const exact = options.findIndex((option) => option.value.toLowerCase() === typed.toLowerCase() && !(option.custom && !this.isPattern(option.value)));
+    if (exact !== -1) return exact;
+    if (typed.endsWith("/")) return options.length ? 0 : -1;
+    const first = options.findIndex((option) => !option.custom);
+    return first !== -1 ? first : options.length ? 0 : -1;
+  },
+  /** What a pattern stands for, asked to the server once, then kept for the next steps and searches. */
+  matchMarkup(pattern) {
+    const match = this.matchingPages[pattern];
+    if (!match) return '<span class="builder-match-count">Looking for matching pages…</span>';
+    if (match.failed) return '<span class="builder-match-count">The matching pages could not be read. You can still save this step.</span>';
+    if (!match.count) return '<span class="builder-match-count is-empty">No recorded page matches yet. Check the path, or save it to count future visits.</span>';
+    const more = match.count - match.examples.length;
+    return `<span class="builder-match-count">${this.pageCount(match.count)} match${match.count === 1 ? "es" : ""}</span>${match.examples.map((page) => `<code>${this.esc(page)}</code>`).join("")}${more > 0 ? `<span>and ${more.toLocaleString()} more</span>` : ""}`;
+  },
+  findMatches(pattern) {
+    if (this.matchingPages[pattern]) return;
+    clearTimeout(this.matchTimer);
+    this.matchTimer = setTimeout(async () => {
+      const pages = this.matchingPages;
+      try {
+        pages[pattern] = await Api.getMatchingPages(pattern);
+      } catch {
+        pages[pattern] = { failed: true };
+      }
+      document.querySelectorAll("#funnelBuilderSteps [data-match]").forEach((box) => {
+        if (box.dataset.match === pattern) box.innerHTML = this.matchMarkup(pattern);
+      });
+    }, 200);
+  },
+  matchBox(pattern) {
+    this.findMatches(pattern);
+    return `<div class="builder-match" data-match="${this.escAttr(pattern)}" aria-live="polite">${this.matchMarkup(pattern)}</div>`;
+  },
+  /** Under a step: the pages its "*" stands for, and on the first one whether the visit starts there. */
+  stepOptionsMarkup(index) {
+    const step = this.builderSteps[index];
+    if (step.type === "event") return "";
+    const entry = index === 0 ? `<label class="builder-entry-only"><span>Visit starts here<small>Only count visits that landed on this page</small></span><input type="checkbox" role="switch" data-entry-only ${step.entry_only ? "checked" : ""}></label>` : "";
+    return (this.isPattern(step.value || "") ? this.matchBox(step.value) : "") + entry;
   },
   renderResults(index) {
     const combobox = this.comboboxAt(index);
     if (!combobox) return;
     const input = combobox.querySelector("[data-value]");
     const step = this.builderSteps[index];
-    // Focusing a chosen step lists everything; typing narrows the list.
-    const query = input.value === (step.value || "") ? "" : input.value;
+    // Focusing a step lists everything, its current choice included; typing narrows the list.
+    const query = this.isTyping ? input.value : "";
     const { options, hidden } = this.searchOptions(query);
+    const isCurrent = (option) => option.type === step.type && option.value === step.value;
+    if (!query.trim() && step.value && !options.some(isCurrent)) options.unshift({ type: step.type, value: step.value, group: "Current choice" });
     this.resultOptions = options;
-    this.activeOption = options.length ? 0 : -1;
+    this.activeOption = this.defaultOption(options, step, query.trim());
     let group = null;
     const markup = options.map((option, i) => {
       const heading = option.group !== group ? `<span class="builder-search-group">${option.group}</span>` : "";
       group = option.group;
-      const text = option.custom ? `Use “${this.esc(option.value)}” as ${option.type === "event" ? "an event" : "a page"}` : this.esc(option.value);
-      const selected = option.type === step.type && option.value === step.value;
-      return `${heading}<button class="builder-search-option builder-search-option--${option.type}${selected ? " is-selected" : ""}" data-option-index="${i}" type="button" role="option" tabindex="-1"><span class="builder-search-option-mark"></span><span class="builder-search-option-text">${text}</span>${selected ? '<span class="builder-search-option-check">✓</span>' : ""}</button>`;
+      const text = option.custom ? `Use “${this.esc(option.value)}” ${option.type === "event" ? "as an event" : this.isPattern(option.value) ? "for all these pages" : "as a page"}` : this.esc(option.value);
+      const selected = isCurrent(option);
+      return `${heading}<button class="builder-search-option${selected ? " is-selected" : ""}" data-option-index="${i}" type="button" role="option" tabindex="-1">${this.typeIcon(option.type)}<span class="builder-search-option-text">${text}</span>${selected ? '<span class="builder-search-option-check">✓</span>' : ""}<kbd>Enter</kbd></button>`;
     }).join("");
     const results = combobox.querySelector("[data-results]");
     results.innerHTML = markup || '<span class="builder-search-empty">No page or event recorded yet</span>';
+    const typed = query.trim();
+    if (this.isPattern(typed)) results.insertAdjacentHTML("beforeend", this.matchBox(typed));
     if (hidden) results.insertAdjacentHTML("beforeend", `<span class="builder-search-empty">${hidden} more, keep typing to narrow the list</span>`);
     combobox.classList.add("open");
     input.setAttribute("aria-expanded", "true");
@@ -305,15 +402,19 @@ const FunnelsPage = {
     combobox?.classList.remove("open");
     combobox?.querySelector("[data-value]")?.setAttribute("aria-expanded", "false");
   },
-  pickOption(index, option) {
-    if (!option) return;
+  chooseStep(index, option) {
     const step = this.builderSteps[index];
     if (step.type !== option.type || step.value !== option.value) delete step.label;
     step.type = option.type;
     step.value = option.value;
+    this.isTyping = false;
     this.closeResults(index);
     this.refreshStep(index);
     this.updateDuplicateNotice();
+  },
+  pickOption(index, option) {
+    if (!option) return this.closeResults(index);
+    this.chooseStep(index, option);
     // Carry on with the next empty step, as when filling a form.
     const next = this.builderSteps.findIndex((item, i) => i > index && !item.value);
     if (next !== -1) document.querySelector(`#funnelBuilderSteps [data-value="${next}"]`)?.focus();
@@ -323,18 +424,18 @@ const FunnelsPage = {
     const stage = document.querySelector(`#funnelBuilderSteps [data-step-index="${index}"]`);
     const step = this.builderSteps[index];
     if (!stage) return;
-    stage.classList.toggle("builder-step--event", step.type === "event");
-    stage.classList.toggle("builder-step--pageview", step.type !== "event");
     stage.classList.toggle("is-empty", !step.value);
     const badge = stage.querySelector("[data-type-badge]");
     badge.textContent = this.typeLabel(step.type);
     badge.hidden = !step.value;
+    stage.querySelector("[data-step-icon]").innerHTML = this.stepIcon(step);
     stage.querySelector("[data-value]").value = step.value || "";
+    stage.querySelector("[data-step-options]").innerHTML = this.stepOptionsMarkup(index);
   },
   /** The link between two nodes, with a button to insert a step at that position. */
   connectorMarkup(insertAt, canInsert) {
-    const button = canInsert ? `<button class="builder-insert-step" data-insert="${insertAt}" type="button" aria-label="Insert a step here" title="Insert a step here">+</button>` : "";
-    return `<div class="builder-step-connector"><span></span>${button}</div>`;
+    const button = canInsert ? `<button class="builder-insert-step" data-insert="${insertAt}" type="button" aria-label="Insert a step here" title="Insert a step here">${this.builderIcon('<path d="M12 5v14M5 12h14"/>', 12)}</button>` : "";
+    return `<div class="builder-step-connector">${button}</div>`;
   },
   insertStep(index) {
     this.builderSteps.splice(index, 0, this.emptyStep());
@@ -349,30 +450,47 @@ const FunnelsPage = {
     const canReorder = this.activeKind === "funnel";
     // The API accepts at most 12 steps.
     const canInsert = canReorder && this.builderSteps.length < 12;
-    box.classList.toggle("is-funnel", canReorder);
+    box.classList.toggle("is-goal", this.activeKind === "goal");
+    box.classList.toggle("is-journey", this.activeKind === "journey");
     box.innerHTML = this.builderSteps
       .map((step, i) => {
-        const moveControls = canReorder && this.builderSteps.length > 1 ? `<div class="builder-step-actions"><button data-move="up" data-index="${i}" class="btn-move-step" type="button" aria-label="Move step up" ${i === 0 ? "disabled" : ""}>↑</button><button data-move="down" data-index="${i}" class="btn-move-step" type="button" aria-label="Move step down" ${i === this.builderSteps.length - 1 ? "disabled" : ""}>↓</button><button data-remove="${i}" class="btn-remove-step" type="button" aria-label="Remove step">×</button></div>` : "";
-        const role = this.activeKind === "journey" ? `<span class="builder-step-role">${i === 0 ? "Entry" : "Exit"}</span>` : "";
-        const handle = canReorder ? '<button class="builder-drag-handle" type="button" aria-label="Drag to reorder" title="Drag to reorder"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></svg></button>' : "";
-        return `<div class="builder-step builder-step--${step.type === "event" ? "event" : "pageview"}${step.value ? "" : " is-empty"}" data-step-index="${i}">${handle}<span class="builder-step-index">${i + 1}</span>${role}<div class="builder-combobox"><span class="builder-type-badge" data-type-badge ${step.value ? "" : "hidden"}>${this.typeLabel(step.type)}</span><input data-value="${i}" value="${this.esc(step.value || "")}" placeholder="Search a page or an event…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="Step ${i + 1}"><div class="builder-search-results" data-results="${i}" role="listbox"></div></div>${moveControls}</div>${i < this.builderSteps.length - 1 ? this.connectorMarkup(i + 1, canInsert) : ""}`;
+        const last = this.builderSteps.length - 1;
+        const actions = canReorder && last > 0 ? `<div class="builder-step-actions"><button class="builder-drag-handle" data-handle="${i}" type="button" aria-label="Move step ${i + 1}, with the up and down arrows" title="Drag to reorder">${this.builderIcon('<path stroke-width="2.5" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>')}</button><button data-move="up" data-index="${i}" class="btn-move-step" type="button" aria-label="Move step up" ${i === 0 ? "disabled" : ""}>${this.builderIcon('<path d="m6 15 6-6 6 6"/>')}</button><button data-move="down" data-index="${i}" class="btn-move-step" type="button" aria-label="Move step down" ${i === last ? "disabled" : ""}>${this.builderIcon('<path d="m6 9 6 6 6-6"/>')}</button><button data-remove="${i}" class="btn-remove-step" type="button" aria-label="Remove step" title="Remove step">${this.builderIcon('<path d="M18 6 6 18M6 6l12 12"/>')}</button></div>` : "";
+        const mark = this.activeKind === "journey" ? (i === 0 ? "Entry" : "Exit") : i + 1;
+        const search = `<div class="builder-combobox"><span data-step-icon class="builder-step-icon">${this.stepIcon(step)}</span><input data-value="${i}" value="${this.escAttr(step.value)}" placeholder="Search a page or an event…" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="Step ${i + 1}"><span class="builder-type-badge" data-type-badge ${step.value ? "" : "hidden"}>${this.typeLabel(step.type)}</span><div class="builder-search-results" data-results="${i}" role="listbox"></div></div>`;
+        return `<div class="builder-step${step.value ? "" : " is-empty"}" data-step-index="${i}"><span class="builder-step-index">${mark}</span><div class="builder-card"><div class="builder-card-row">${search}${actions}</div><div class="builder-step-options" data-step-options>${this.stepOptionsMarkup(i)}</div></div></div>${i < last ? this.connectorMarkup(i + 1, canInsert) : ""}`;
       })
-      .join("") + (canInsert ? `${this.connectorMarkup(null, false)}<button id="btnAddFunnelStep" type="button" class="builder-add-node">+ Add a step</button>` : "");
+      .join("") + (canInsert ? `${this.connectorMarkup(null, false)}<button id="btnAddFunnelStep" type="button" class="builder-add-node"><span>${this.builderIcon('<path d="M12 5v14M5 12h14"/>', 13)}</span>Add a step</button>` : "");
     box.querySelector("#btnAddFunnelStep")?.addEventListener("click", () => this.insertStep(this.builderSteps.length));
     box.querySelectorAll("[data-insert]").forEach((button) => button.addEventListener("click", () => this.insertStep(Number(button.dataset.insert))));
     box.querySelectorAll("[data-value]").forEach((input) => {
       const index = Number(input.dataset.value);
       input.addEventListener("focus", () => {
         input.select();
+        this.isTyping = false;
         this.renderResults(index);
       });
-      input.addEventListener("input", () => this.renderResults(index));
+      input.addEventListener("input", () => {
+        this.isTyping = true;
+        this.renderResults(index);
+      });
       input.addEventListener("keydown", (event) => this.onSearchKey(event, index));
       // A query left without a pick goes back to the chosen value.
-      input.addEventListener("blur", () => setTimeout(() => {
-        this.closeResults(index);
-        if (document.activeElement !== input) this.refreshStep(index);
-      }, 160));
+      input.addEventListener("blur", () => {
+        // Unlike a search, a pattern or the full name of a page or event is already a complete answer.
+        const typed = input.value.trim();
+        const type = this.isPattern(typed) || this.data?.pages?.includes(typed) ? "pageview" : this.data?.events?.includes(typed) ? "event" : null;
+        if (type && typed !== this.builderSteps[index]?.value) return this.chooseStep(index, { type, value: typed });
+        setTimeout(() => {
+          this.closeResults(index);
+          if (document.activeElement !== input) this.refreshStep(index);
+        }, 160);
+      });
+    });
+    box.querySelector("[data-step-index='0'] [data-step-options]")?.addEventListener("change", (event) => {
+      if (!event.target.matches("[data-entry-only]")) return;
+      this.builderSteps[0].entry_only = event.target.checked;
+      this.updateDuplicateNotice();
     });
     box.querySelectorAll("[data-results]").forEach((results) => results.addEventListener("mousedown", (event) => {
       const option = event.target.closest("[data-option-index]");
@@ -390,6 +508,14 @@ const FunnelsPage = {
       const from = Number(button.dataset.index);
       const to = button.dataset.move === "up" ? from - 1 : from + 1;
       this.moveStep(from, to);
+    }));
+    box.querySelectorAll("[data-handle]").forEach((handle) => handle.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      const from = Number(handle.dataset.handle);
+      const to = Math.min(this.builderSteps.length - 1, Math.max(0, from + (event.key === "ArrowUp" ? -1 : 1)));
+      this.moveStep(from, to);
+      box.querySelector(`[data-handle="${to}"]`)?.focus();
     }));
     box.querySelectorAll(".builder-step").forEach((step) => {
       // Only the handle starts a drag, so selecting text in the search stays possible.
@@ -421,7 +547,8 @@ const FunnelsPage = {
       event.preventDefault();
       if (!this.comboboxAt(index).classList.contains("open")) return this.renderResults(index);
       if (!count) return;
-      this.activeOption = (this.activeOption + (event.key === "ArrowDown" ? 1 : -1) + count) % count;
+      if (event.key === "ArrowDown") this.activeOption = (this.activeOption + 1) % count;
+      else this.activeOption = this.activeOption > 0 ? this.activeOption - 1 : count - 1;
       this.highlightOption(index);
     } else if (event.key === "Enter") {
       event.preventDefault();
@@ -439,10 +566,14 @@ const FunnelsPage = {
     this.builderSteps.splice(to, 0, step);
     this.renderBuilderSteps();
   },
+  /** Only a page can start a visit: the option is ignored on an event. */
+  startsVisit(step) {
+    return step.type === "pageview" && Boolean(step.entry_only);
+  },
   /** The saved analysis of the same kind with exactly the same steps, if any. */
   duplicateOf() {
     if (this.builderSteps.some((step) => !step.value)) return null;
-    const key = (steps) => JSON.stringify(steps.map((step) => [step.type, step.value]));
+    const key = (steps) => JSON.stringify(steps.map((step, i) => [step.type, step.value, i === 0 && this.startsVisit(step)]));
     const steps = key(this.builderSteps);
     return (this.data?.funnels || []).find((item) => (item.kind || "funnel") === this.activeKind && item.id !== this.editId && key(item.steps) === steps) || null;
   },
@@ -466,7 +597,7 @@ const FunnelsPage = {
     const btn = document.getElementById("btnSaveFunnel");
     btn.disabled = true;
     try {
-      const saved = await Api.saveFunnel({ id: this.editId, kind: this.activeKind, name, steps: this.builderSteps });
+      const saved = await Api.saveFunnel({ id: this.editId, kind: this.activeKind, name, steps: this.builderSteps.map((step, i) => ({ type: step.type, value: step.value, label: step.label, entry_only: i === 0 && this.startsVisit(step) })) });
       this.closeBuilder();
       await this.load(App.currentRange, App.currentSiteId, App.customDates);
       // Bring the created or edited card into view among the others.

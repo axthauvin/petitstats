@@ -39,15 +39,21 @@
     <div id="funnelBuilder" class="funnel-builder-overlay" aria-hidden="true">
         <div class="funnel-builder" role="dialog" aria-modal="true" aria-labelledby="builderTitle">
             <div class="funnel-builder-header">
-                <div><h2 id="builderTitle">Create a funnel</h2></div>
-                <button id="btnCloseFunnelBuilder" class="funnel-close" type="button" aria-label="Close">×</button>
+                <div>
+                    <h2 id="builderTitle">Create a funnel</h2>
+                    <p class="funnel-builder-help">Add the actions visitors should take, in order. You can use page views or any event already recorded.</p>
+                </div>
+                <button id="btnCloseFunnelBuilder" class="funnel-close" type="button" aria-label="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
             </div>
-            <p class="funnel-builder-help">Add the actions visitors should take, in order. You can use page views or any event already recorded.</p>
-            <label class="funnel-field-label" for="funnelName">Name</label>
-            <input id="funnelName" class="funnel-name-input" maxlength="80" placeholder="e.g. Checkout completion">
-            <div class="funnel-builder-steps-head"><span id="builderStepsLabel">Steps</span></div>
-            <div id="funnelBuilderSteps" class="funnel-builder-steps"></div>
-            <div id="funnelDuplicateNotice" class="funnel-duplicate-notice" role="status" hidden></div>
+            <div class="funnel-builder-body">
+                <label class="funnel-field-label" for="funnelName">Name</label>
+                <input id="funnelName" class="funnel-name-input" maxlength="80" placeholder="e.g. Checkout completion">
+                <div class="funnel-builder-steps-head"><span id="builderStepsLabel">Steps</span><span class="builder-pattern-help">Use <code>*</code> to group pages, e.g. <code>/blog/*</code></span></div>
+                <div id="funnelBuilderSteps" class="funnel-builder-steps"></div>
+                <div id="funnelDuplicateNotice" class="funnel-duplicate-notice" role="status" hidden></div>
+            </div>
             <div class="funnel-builder-footer"><button id="btnCancelFunnel" type="button" class="btn-secondary-funnel">Cancel</button><button id="btnSaveFunnel" type="button" class="btn-funnel-create">Save funnel</button></div>
         </div>
     </div>

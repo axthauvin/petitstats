@@ -222,6 +222,14 @@ const Api = {
     return res.json();
   },
 
+  /** How many recorded pages a page of a funnel stands for, with a few of them. */
+  async getMatchingPages(pattern, siteId = "") {
+    const params = new URLSearchParams({ matching: pattern, site_id: siteId || window.App?.currentSiteId || "" });
+    const res = await apiFetch(`${this.base}/funnels.php?${params}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  },
+
   async saveFunnel(funnel, siteId = "") {
     const res = await apiFetch(`${this.base}/funnels.php`, {
       method: "POST", headers: { "Content-Type": "application/json" },
