@@ -11,7 +11,8 @@
             <directory>tests/php</directory>
         </testsuite>
     </testsuites>
-    <source>
+    <!-- Only report deprecations triggered by our own code: those of dependencies (delight-im/db) are not ours to fix. -->
+    <source restrictDeprecations="true">
         <include>
             <directory>src</directory>
         </include>
