@@ -10,6 +10,7 @@ use Petitstats\Auth\Invitations;
 use Petitstats\Auth\McpTokens;
 use Petitstats\Auth\Users;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Petitstats\Sites\SiteRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class AuthTest extends TestCase
@@ -150,5 +151,21 @@ final class AuthTest extends TestCase
     private function isAdmin(int $userId): bool
     {
         return Users::find($userId)['role'] === 'admin';
+    }
+
+    /** Otherwise a slow report would hold up every other request of the same browser. */
+    public function testReportsDoNotKeepTheSessionLocked(): void
+    {
+        SiteRegistry::create('public_site', 'Public', 'example.org');
+        SiteRegistry::update('public_site', ['is_public' => true]);
+        try {
+            $code = 'require $argv[1]; Petitstats\\Auth\\Auth::startSession(); $before = session_status();'
+                . ' Petitstats\\Auth\\Auth::requireSiteAccess("public_site"); echo $before, ",", session_status();';
+            exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, '-r', str_replace('"', "'", $code), dirname(__DIR__, 3) . '/vendor/autoload.php'])), $output);
+
+            $this->assertSame(PHP_SESSION_ACTIVE . ',' . PHP_SESSION_NONE, implode('', $output));
+        } finally {
+            SiteRegistry::delete('public_site');
+        }
     }
 }

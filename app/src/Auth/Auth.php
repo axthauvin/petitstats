@@ -90,7 +90,23 @@ final class Auth
         }
         // Every state-changing dashboard API call goes through here.
         Csrf::requireValid();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+            self::releaseSession();
+        }
     }
+
+    /**
+     * PHP lets one request at a time use a session. Reports only read it, so
+     * they let go of it before their queries: a slow one would otherwise hold
+     * up every other request of the same browser. $_SESSION stays readable.
+     */
+    private static function releaseSession(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     /**
      * Read access to a website's analytics: members see every site, anonymous
      * visitors only the sites flagged "is_public" (live demo).
@@ -105,6 +121,7 @@ final class Auth
             http_response_code(401);
             self::jsonError('Authentication required.');
         }
+        self::releaseSession();
         // The demo website fills itself in as it is read, so it never shows stale data.
         try {
             DemoTraffic::refresh((string) $siteId);
