@@ -8,6 +8,7 @@ use Petitstats\Database\Connections;
 use Petitstats\Database\DatabaseConnection;
 use Petitstats\Database\DataDirectory;
 use Petitstats\Database\Schema;
+use Petitstats\Tracking\AiAgents;
 use Throwable;
 
 /**
@@ -31,6 +32,9 @@ final class DemoTraffic
 
     /** Robots rejected per day, for the blocked traffic report. */
     private const BOTS_PER_DAY = 6;
+
+    /** Pages opened by AI robots on an ordinary weekday, for the AI traffic page. */
+    private const AI_READS_PER_DAY = 16;
 
     private const PAGES = [
         '/' => 'Petitstats: private, GDPR-friendly web analytics',
@@ -58,6 +62,11 @@ final class DemoTraffic
         [2, 'alternativeto.net', []],
         [2, 'linkedin.com', ['utm_source' => 'linkedin', 'utm_medium' => 'social', 'utm_campaign' => 'launch']],
         [2, 'bing.com', []],
+        [3, 'chatgpt.com', ['utm_source' => 'chatgpt.com']],
+        [1, 'perplexity.ai', []],
+        [1, 'claude.ai', []],
+        [1, 'gemini.google.com', []],
+        [1, 'copilot.microsoft.com', []],
     ];
 
     private const SEARCH_ENGINES = ['google.com', 'duckduckgo.com', 'bing.com'];
@@ -130,6 +139,54 @@ final class DemoTraffic
         [4, 'suspicious:software_gl+passive+language_mismatch', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36', 'SG'],
     ];
 
+    // [weight, user agent, whether its address is the operator's (null when it cannot be told)]
+    private const AI_ROBOTS = [
+        [30, 'ChatGPT-User/1.0', 1],
+        [15, 'Claude-User/1.0', 1],
+        [12, 'Google-Agent', 1],
+        [9, 'Perplexity-User/1.0', 1],
+        [5, 'MistralAI-User/1.0', 1],
+        [5, 'meta-externalfetcher/1.1', null],
+        [2, 'Google-GeminiNotebook', 1],
+        [2, 'DuckAssistBot/1.2', 1],
+        [2, 'Kimi-User/1.0', null],
+        [2, 'Amzn-User/1.0', null],
+        [1, 'Manus-User/1.0', null],
+        [12, 'GPTBot/1.4', 1],
+        [8, 'ClaudeBot/1.0', 1],
+        [7, 'meta-webindexer/1.1', null],
+        [6, 'meta-externalagent/1.1', null],
+        [6, 'OAI-SearchBot/1.4', 1],
+        [5, 'Applebot/0.1', 1],
+        [4, 'PerplexityBot/1.0', 1],
+        [4, 'Bytespider', null],
+        [3, 'Amazonbot/0.1', null],
+        [2, 'GrokBot/1.0', null],
+        [2, 'ExaSearchBot/1.0', null],
+        [2, 'LinkupBot/1.0', null],
+        [2, 'CCBot/2.0', 1],
+        [1, 'DeepSeekBot/1.0', null],
+        [4, 'ChatGPT-User/1.0', 0],
+    ];
+
+    // [weight, page]
+    private const AI_PAGES = [
+        [28, '/'],
+        [22, '/blog/cookieless-analytics/'],
+        [16, '/blog/shared-hosting/'],
+        [12, '/install.html'],
+        [10, '/docs/privacy/'],
+        [7, '/docs/mcp/'],
+        [5, '/docs/tracking/'],
+    ];
+
+    // Pages an assistant reads more than the others do, by user agent: [weight, page]
+    private const AI_FAVOURITES = [
+        'Claude-User/1.0' => [45, '/docs/mcp/'],
+        'Perplexity-User/1.0' => [40, '/docs/privacy/'],
+        'Google-Agent' => [35, '/install.html'],
+    ];
+
     // Hour-of-day traffic shape (UTC, European audience peaking mid-afternoon).
     private const HOURLY = [1, 1, 1, 1, 1, 2, 3, 5, 7, 9, 10, 10, 9, 10, 11, 11, 10, 9, 8, 7, 6, 4, 3, 2];
 
@@ -182,6 +239,7 @@ final class DemoTraffic
                 $cutoff = gmdate('Y-m-d H:i:s', $windowStart);
                 $db->exec("DELETE FROM user_activity WHERE timestamp < '{$cutoff}'");
                 $db->exec("DELETE FROM bot_activity WHERE timestamp < '{$cutoff}'");
+                $db->exec("DELETE FROM ai_reads WHERE timestamp < '{$cutoff}'");
                 $db->exec('COMMIT');
             } catch (Throwable $e) {
                 $db->exec('ROLLBACK');
@@ -203,6 +261,7 @@ final class DemoTraffic
         $db = Connections::forSite($siteId);
         $db->exec('DELETE FROM user_activity');
         $db->exec('DELETE FROM bot_activity');
+        $db->exec('DELETE FROM ai_reads');
         @unlink(DataDirectory::path() . "/.demo-{$siteId}");
     }
 
@@ -232,6 +291,9 @@ final class DemoTraffic
             }
             for ($i = self::roll(self::BOTS_PER_DAY * ($end - $start) / 86400); $i > 0; $i--) {
                 $this->storeBot(mt_rand($start, $end - 1));
+            }
+            for ($i = self::roll(self::AI_READS_PER_DAY * $volume * $share); $i > 0; $i--) {
+                $this->storeAiRead(mt_rand($start, $end - 1));
             }
         }
 
@@ -322,6 +384,29 @@ final class DemoTraffic
         if ($located) {
             $insert->bindValue(':country', $country, SQLITE3_TEXT);
         }
+        $insert->bindValue(':ts', gmdate('Y-m-d H:i:s', $ts), SQLITE3_TEXT);
+        $insert->execute();
+    }
+
+    /** A page opened by an AI robot, as the website's server would report it. */
+    private function storeAiRead(int $ts): void
+    {
+        // Each robot comes and goes over a few weeks, on its own rhythm.
+        $robots = self::AI_ROBOTS;
+        foreach ($robots as $i => $robot) {
+            $robots[$i][0] = max(1, (int) round($robot[0] * 10 * (1 + 0.8 * sin($ts / 86400 / 9 + $i * 1.7))));
+        }
+        [, $userAgent, $verified] = self::pick($robots);
+        $agent = AiAgents::match($userAgent);
+        if ($agent === null) {
+            return;
+        }
+        $insert = $this->db->prepare('INSERT INTO ai_reads (agent, kind, path, verified, timestamp) VALUES (:agent, :kind, :path, :verified, :ts)');
+        $insert->bindValue(':agent', $agent['id'], SQLITE3_TEXT);
+        $insert->bindValue(':kind', $agent['kind'], SQLITE3_TEXT);
+        $favourite = self::AI_FAVOURITES[$userAgent] ?? null;
+        $insert->bindValue(':path', self::pick($favourite === null ? self::AI_PAGES : [...self::AI_PAGES, $favourite])[1], SQLITE3_TEXT);
+        $insert->bindValue(':verified', $verified, $verified === null ? SQLITE3_NULL : SQLITE3_INTEGER);
         $insert->bindValue(':ts', gmdate('Y-m-d H:i:s', $ts), SQLITE3_TEXT);
         $insert->execute();
     }

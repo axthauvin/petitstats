@@ -170,6 +170,7 @@ class PetitstatsImporter extends BaseImporter
         try {
             $visits = $this->copyVisits($source, $db, $targetId, $cutoff);
             $blocked = $this->copyBlocked($source, $db, $cutoff);
+            $aiReads = $this->copyAiReads($source, $db, $cutoff);
             $funnels = $this->copyFunnels($source, $db);
             $annotations = $this->copyAnnotations($source, $db);
         } finally {
@@ -185,6 +186,7 @@ class PetitstatsImporter extends BaseImporter
             'site_domain' => $siteDomain,
             ...$visits,
             'blocked' => $blocked,
+            'ai_reads' => $aiReads,
             'funnels' => $funnels,
             'annotations' => $annotations,
         ];
@@ -278,6 +280,42 @@ class PetitstatsImporter extends BaseImporter
                 $value = $row[$column] ?? null;
                 $insert->bindValue($name, $value, $value === null ? SQLITE3_NULL : SQLITE3_TEXT);
             }
+            $insert->execute();
+            if (++$count % self::BATCH === 0) {
+                $db->exec('COMMIT');
+                $this->begin($db);
+            }
+        }
+        $db->exec('COMMIT');
+        return $count;
+    }
+
+    /** Copies the pages read by AI robots the website does not have yet. Older archives have none. */
+    private function copyAiReads(SQLite3 $source, DatabaseConnection $db, string $cutoff): int
+    {
+        if ($source->querySingle("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ai_reads'") !== 1) {
+            return 0;
+        }
+        $key = static fn(array $row): string => $row['timestamp'] . '|' . $row['agent'] . '|' . $row['path'];
+        $known = [];
+        $result = $db->query('SELECT timestamp, agent, path FROM ai_reads');
+        while ($result !== false && ($row = $result->fetchArray(SQLITE3_ASSOC)) !== false) {
+            $known[$key($row)] = true;
+        }
+        $insert = $db->prepare('INSERT INTO ai_reads (agent, kind, path, verified, timestamp) VALUES (:agent, :kind, :path, :verified, :timestamp)');
+
+        $count = 0;
+        $this->begin($db);
+        $result = $source->query('SELECT * FROM ai_reads ORDER BY id');
+        while ($result !== false && ($row = $result->fetchArray(SQLITE3_ASSOC)) !== false) {
+            // Reads of the archive are never compared with each other: a page can be read twice in a second.
+            if (isset($known[$key($row)]) || (string) $row['timestamp'] < $cutoff) {
+                continue;
+            }
+            foreach (['agent', 'kind', 'path', 'timestamp'] as $column) {
+                $insert->bindValue(':' . $column, (string) $row[$column], SQLITE3_TEXT);
+            }
+            $insert->bindValue(':verified', $row['verified'], $row['verified'] === null ? SQLITE3_NULL : SQLITE3_INTEGER);
             $insert->execute();
             if (++$count % self::BATCH === 0) {
                 $db->exec('COMMIT');

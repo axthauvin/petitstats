@@ -31,7 +31,7 @@ final class Exporter
     public const MANIFEST = 'petitstats-export.json';
 
     /** Website settings kept in an archive, so that a restored website tracks like before. */
-    public const SITE_SETTINGS = ['id', 'name', 'domain', 'allowed_domains', 'internal_ips', 'retention_days', 'allow_localhost', 'is_public', 'write_key', 'created_at'];
+    public const SITE_SETTINGS = ['id', 'name', 'domain', 'allowed_domains', 'internal_ips', 'retention_days', 'allow_localhost', 'is_public', 'write_key', 'server_key', 'created_at'];
 
     /** Visit columns of the CSV export, read from each event; the other event data goes in "properties". */
     private const EVENT_COLUMNS = ['path', 'title', 'referrer', 'hostname', 'browser', 'os', 'device', 'country', 'country_code', 'region', 'city', 'language', 'screen', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
@@ -130,7 +130,7 @@ final class Exporter
         Annotations::ensureTable($source);
         Annotations::ensureTable($target);
 
-        foreach (['user_activity', 'bot_activity', 'funnels', 'annotations'] as $table) {
+        foreach (['user_activity', 'bot_activity', 'ai_reads', 'funnels', 'annotations'] as $table) {
             $sqlite->exec('BEGIN');
             $insert = null;
             foreach ($this->rows($source, $table) as $row) {
@@ -170,7 +170,7 @@ final class Exporter
         fclose($out);
         $zip->addFile($events, $siteId . '/events.csv');
 
-        foreach (['bot_activity' => 'blocked.csv', 'funnels' => 'funnels.csv', 'annotations' => 'annotations.csv'] as $table => $name) {
+        foreach (['bot_activity' => 'blocked.csv', 'ai_reads' => 'ai-reads.csv', 'funnels' => 'funnels.csv', 'annotations' => 'annotations.csv'] as $table => $name) {
             $file = $this->tempFile();
             $out = fopen($file, 'w');
             $header = false;
@@ -188,7 +188,7 @@ final class Exporter
 
     private function addJson(ZipArchive $zip, DatabaseConnection $db, string $siteId): void
     {
-        foreach (['user_activity' => 'events.json', 'bot_activity' => 'blocked.json', 'funnels' => 'funnels.json', 'annotations' => 'annotations.json'] as $table => $name) {
+        foreach (['user_activity' => 'events.json', 'bot_activity' => 'blocked.json', 'ai_reads' => 'ai-reads.json', 'funnels' => 'funnels.json', 'annotations' => 'annotations.json'] as $table => $name) {
             $file = $this->tempFile();
             $out = fopen($file, 'w');
             fwrite($out, '[');

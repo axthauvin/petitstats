@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Petitstats\Analytics;
 
 use Petitstats\Analytics\Reports\AcquisitionReport;
+use Petitstats\Analytics\Reports\AiTrafficReport;
 use Petitstats\Analytics\Reports\BotsReport;
 use Petitstats\Analytics\Reports\CountriesReport;
 use Petitstats\Analytics\Reports\EnvironmentReport;
@@ -228,6 +229,12 @@ final class SiteAnalytics
     public function revenueOverview(array $slots): ?array
     {
         return (new RevenueReport($this->query, $this->summary))->overview($slots);
+    }
+
+    /** @see AiTrafficReport::get() */
+    public function aiTraffic(string $agent = '', string $page = ''): array
+    {
+        return (new AiTrafficReport($this->query, $agent, $page))->get();
     }
 
     /** @see SessionsReport::latest() */

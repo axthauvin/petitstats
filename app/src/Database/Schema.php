@@ -10,7 +10,7 @@ use PDOException;
 final class Schema
 {
     /** Raised whenever ensure() adds a table, a column or an index, so that SQLite databases are upgraded once. */
-    private const VERSION = 1;
+    private const VERSION = 2;
 
     /** @var array<int, bool> whether each open connection's bot_activity table has a country_code column */
     private static array $botCountry = [];
@@ -21,6 +21,7 @@ final class Schema
             $db->exec("CREATE TABLE IF NOT EXISTS user_activity (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, session_id VARCHAR(64) NOT NULL, visitor_id VARCHAR(64) NULL, action JSON NOT NULL, timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_ua_timestamp (timestamp), INDEX idx_ua_session (session_id), INDEX idx_ua_visitor (visitor_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $db->exec("CREATE TABLE IF NOT EXISTS bot_activity (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, reason VARCHAR(100) NOT NULL, user_agent VARCHAR(500) NULL, origin VARCHAR(255) NULL, ip_hash VARCHAR(64) NULL, country_code CHAR(2) NULL, timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_bot_timestamp (timestamp)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             self::$botCountry[spl_object_id($db)] = self::addBotCountry($db);
+            $db->exec("CREATE TABLE IF NOT EXISTS ai_reads (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, agent VARCHAR(40) NOT NULL, kind VARCHAR(10) NOT NULL, path VARCHAR(500) NOT NULL, verified TINYINT NULL, timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_ai_timestamp (timestamp)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $db->exec("CREATE TABLE IF NOT EXISTS rate_limits (bucket VARCHAR(20) NOT NULL, ip_hash VARCHAR(64) NOT NULL, count INT NOT NULL DEFAULT 0, PRIMARY KEY(bucket, ip_hash)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             return;
         }
@@ -31,6 +32,8 @@ final class Schema
         }
         $db->exec("CREATE TABLE IF NOT EXISTS user_activity (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, visitor_id TEXT, action TEXT NOT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)");
         $db->exec("CREATE TABLE IF NOT EXISTS bot_activity (id INTEGER PRIMARY KEY AUTOINCREMENT, reason TEXT NOT NULL, user_agent TEXT, origin TEXT, ip_hash TEXT, country_code TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)");
+        // verified: 1 when the address is the operator's, 0 when it is not (an impostor), NULL when it cannot be told.
+        $db->exec("CREATE TABLE IF NOT EXISTS ai_reads (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, kind TEXT NOT NULL, path TEXT NOT NULL, verified INTEGER, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)");
         $db->exec("CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT NOT NULL, ip_hash TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(bucket, ip_hash))");
         self::addVisitorId($db);
         $upgraded = self::$botCountry[spl_object_id($db)] = self::addBotCountry($db);
@@ -38,6 +41,7 @@ final class Schema
         $db->exec('CREATE INDEX IF NOT EXISTS idx_ua_session ON user_activity(session_id)');
         $db->exec('CREATE INDEX IF NOT EXISTS idx_ua_visitor ON user_activity(visitor_id)');
         $db->exec('CREATE INDEX IF NOT EXISTS idx_bot_timestamp ON bot_activity(timestamp)');
+        $db->exec('CREATE INDEX IF NOT EXISTS idx_ai_timestamp ON ai_reads(timestamp)');
         if ($upgraded) {
             $db->exec('PRAGMA user_version = ' . self::VERSION);
         }

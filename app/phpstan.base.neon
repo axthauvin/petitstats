@@ -12,3 +12,4 @@ parameters:
         - oauth
         - .well-known
         - track.php
+        - ai.php

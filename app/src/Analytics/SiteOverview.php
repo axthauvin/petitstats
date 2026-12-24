@@ -15,7 +15,7 @@ final class SiteOverview
 {
     public static function all(): array
     {
-        $sites = SiteRegistry::all();
+        $sites = SiteRegistry::withoutServerKeys();
         $dataDir = DataDirectory::path();
         $sevenDaysAgo = gmdate('Y-m-d 00:00:00', strtotime('-6 days'));
 

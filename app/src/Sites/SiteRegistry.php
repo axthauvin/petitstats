@@ -153,7 +153,40 @@ final class SiteRegistry
     /** Strips tracking secrets and private configuration before exposing a site to guests. */
     public static function guestView(array $site): array
     {
-        return array_diff_key($site, array_flip(['write_key', 'allowed_domains', 'allow_localhost', 'internal_ips', 'retention_days']));
+        return array_diff_key($site, array_flip(['write_key', 'server_key', 'allowed_domains', 'allow_localhost', 'internal_ips', 'retention_days']));
+    }
+
+    /**
+     * The key the website's own server signs its reports with (AiReads),
+     * created when first asked for. Unlike the tracking key, which every page
+     * shows, it must stay secret: it is only given to administrators.
+     */
+    public static function serverKey(string $siteId): string
+    {
+        $cleanId = self::requireId($siteId);
+        $sites = self::all();
+        $key = '';
+        foreach ($sites as &$site) {
+            if ($site['id'] === $cleanId) {
+                $key = (string) ($site['server_key'] ?? '');
+                if ($key === '') {
+                    $key = $site['server_key'] = bin2hex(random_bytes(24));
+                    self::save($sites);
+                }
+                break;
+            }
+        }
+        return $key;
+    }
+
+    /**
+     * Every website, for any account: the server key is only for administrators.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function withoutServerKeys(): array
+    {
+        return array_values(array_map(static fn(array $site): array => array_diff_key($site, ['server_key' => true]), self::all()));
     }
 
     public static function trackingSnippet(array $site, string $scriptUrl): string
@@ -205,12 +238,16 @@ final class SiteRegistry
         $created = self::update($created['id'], array_intersect_key($site, array_flip(['allowed_domains', 'internal_ips', 'retention_days', 'allow_localhost', 'is_public'])));
 
         $writeKey = (string) ($site['write_key'] ?? '');
+        $serverKey = (string) ($site['server_key'] ?? '');
         $createdAt = (string) ($site['created_at'] ?? '');
         $sites = self::all();
         foreach ($sites as &$entry) {
             if ($entry['id'] === $created['id']) {
                 if (preg_match('/^[A-Za-z0-9_-]{16,128}$/', $writeKey)) {
                     $entry['write_key'] = $writeKey;
+                }
+                if (preg_match('/^[A-Za-z0-9_-]{16,128}$/', $serverKey)) {
+                    $entry['server_key'] = $serverKey;
                 }
                 if (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $createdAt)) {
                     $entry['created_at'] = $createdAt;

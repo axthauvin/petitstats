@@ -4149,16 +4149,16 @@ html.nav-compact .user-avatar {
 .page-view.is-skeleton .event-insight-metric > :not(.event-insight-value) { visibility: hidden; }
 
 /* Charts and lists: their content is hidden behind grey blocks and rows. */
-.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) {
+.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #aiReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) {
     position: relative;
     min-height: 220px;
 }
 
-.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) > * {
+.page-view.is-skeleton :is(.canvas-wrapper, .clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #aiReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap) > * {
     visibility: hidden;
 }
 
-.page-view.is-skeleton :is(.clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap)::after {
+.page-view.is-skeleton :is(.clean-pill-list, #sessionsListContainer, #acquisitionReports, #revenueReports, #aiReports, #eventsTrends, .events-breakdown-card .table-responsive, #eventsListContainer, .websites-table-wrap)::after {
     content: "";
     position: absolute;
     inset: 0;

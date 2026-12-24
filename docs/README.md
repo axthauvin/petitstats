@@ -10,6 +10,7 @@ New to Petitstats? Start with the [installation guide](../README.md#quick-start)
 
 - [Tracking](tracking/README.md). Add Petitstats to your website and measure clicks.
 - [Funnels, goals and journeys](funnels/README.md). See how visitors move through your website.
+- [AI traffic](ai-traffic/README.md). See which pages ChatGPT, Claude and others read.
 - [Privacy and data protection](privacy/README.md). Choose how much you collect about your visitors.
 - [Operations and storage](operations/README.md). Manage accounts, storage, updates and backups.
 - [Importing from another analytics service](importing/README.md). Bring your past analytics with you.

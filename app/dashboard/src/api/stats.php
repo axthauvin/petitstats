@@ -17,7 +17,7 @@ Auth::requireSiteAccess((string) ($_GET['site_id'] ?? $_GET['site'] ?? ''));
 
 try {
     $analytics = SiteAnalytics::open($_GET['site_id'] ?? $_GET['site'] ?? null, Period::fromRequest($_GET), AnalyticsFilters::fromRequest($_GET));
-    $availableSites = SiteRegistry::all();
+    $availableSites = SiteRegistry::withoutServerKeys();
     if (Auth::isGuest()) {
         $availableSites = array_values(array_map([SiteRegistry::class, 'guestView'], array_filter($availableSites, static fn(array $s): bool => !empty($s['is_public']))));
     }

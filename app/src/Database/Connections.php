@@ -67,12 +67,11 @@ final class Connections
     {
         $days = SiteRegistry::clampRetention((int) ($site['retention_days'] ?? SiteRegistry::DEFAULT_RETENTION_DAYS));
         $cutoff = gmdate('Y-m-d H:i:s', time() - $days * 86400);
-        $stmt = $db->prepare('DELETE FROM user_activity WHERE timestamp < :cutoff');
-        $stmt->bindValue(':cutoff', $cutoff, SQLITE3_TEXT);
-        $stmt->execute();
-        $stmt = $db->prepare('DELETE FROM bot_activity WHERE timestamp < :cutoff');
-        $stmt->bindValue(':cutoff', $cutoff, SQLITE3_TEXT);
-        $stmt->execute();
+        foreach (['user_activity', 'bot_activity', 'ai_reads'] as $table) {
+            $stmt = $db->prepare("DELETE FROM {$table} WHERE timestamp < :cutoff");
+            $stmt->bindValue(':cutoff', $cutoff, SQLITE3_TEXT);
+            $stmt->execute();
+        }
         $db->exec("DELETE FROM rate_limits WHERE bucket < '" . gmdate('YmdHi', time() - 7200) . "'");
     }
 }

@@ -85,6 +85,22 @@ const Api = {
     if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`); return data;
   },
 
+  async getAiTraffic(range = "7d", siteId = "", customDates = null, { agent = "", page = "" } = {}) {
+    const params = new URLSearchParams({ range, site_id: siteId || window.App?.currentSiteId || "" });
+    if (agent) params.append("agent", agent);
+    if (page) params.append("page", page);
+    const dates = customDates || window.App?.customDates;
+    if (range === "custom" && dates?.from && dates?.to) { params.append("from", dates.from); params.append("to", dates.to); }
+    const res = await apiFetch(`${this.base}/ai-traffic.php?${params}`); const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`); return data;
+  },
+
+  /** The secret key a website's server reports AI robots with (administrators only). */
+  async getAiSetup(siteId) {
+    const res = await apiFetch(`${this.base}/ai-traffic.php?${new URLSearchParams({ action: "setup", site_id: siteId })}`); const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`); return data;
+  },
+
   async getEvents({
     range = "7d",
     page = 1,
