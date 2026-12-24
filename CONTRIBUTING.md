@@ -29,6 +29,7 @@ Local data (`auth.db`, `sites.json`, analytics databases) is written to `petitst
 | `app/src/`          | PHP classes, autoloaded under the `Petitstats\` namespace (PSR-4)  |
 | `app/dashboard/`    | Dashboard pages, API endpoints (`src/api/`) and front-end assets   |
 | `app/track.php`     | Tracking endpoint                                                  |
+| `app/ai.php`        | Endpoint receiving the pages read by AI robots                     |
 | `app/petitstats.js` | Tracking script embedded on websites                               |
 | `app/tests/`        | JavaScript unit and smoke tests, PHPUnit tests in `app/tests/php/` |
 | `landing/`          | Marketing site and install guide                                   |

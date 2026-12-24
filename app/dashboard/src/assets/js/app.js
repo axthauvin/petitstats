@@ -70,6 +70,7 @@ const App = {
     SessionsPage.init();
     FunnelsPage.init();
     RevenuePage.init();
+    AiTrafficPage.init();
     AcquisitionPage.init();
 
     // Handle URL routing
@@ -643,7 +644,7 @@ const App = {
     }
 
     // No site selected anywhere
-    if (hash === "overview" || hash === "acquisition" || hash === "sessions" || hash === "events" || hash === "funnels" || hash === "revenue") {
+    if (hash === "overview" || hash === "acquisition" || hash === "sessions" || hash === "events" || hash === "funnels" || hash === "revenue" || hash === "ai-traffic") {
       try {
         const res = await Api.getSites();
         const sites = res.sites || [];
@@ -671,7 +672,7 @@ const App = {
   },
 
   navigateTo(pageName) {
-    if (!["websites", "overview", "acquisition", "events", "sessions", "funnels", "revenue", "settings"].includes(pageName)) {
+    if (!["websites", "overview", "acquisition", "events", "sessions", "funnels", "revenue", "ai-traffic", "settings"].includes(pageName)) {
       pageName = "websites";
     }
 
@@ -702,7 +703,7 @@ const App = {
       else link.removeAttribute("aria-current");
     });
     // Sections without their own tab live behind "More" on phones.
-    document.getElementById("btnTabbarMore")?.classList.toggle("active", ["funnels", "revenue"].includes(pageName));
+    document.getElementById("btnTabbarMore")?.classList.toggle("active", ["funnels", "revenue", "ai-traffic"].includes(pageName));
 
     // Update views visibility
     document.querySelectorAll(".page-view").forEach((view) => {
@@ -728,6 +729,7 @@ const App = {
       sessions: "User Sessions",
       funnels: "Funnels",
       revenue: "Revenue",
+      "ai-traffic": "AI traffic",
       settings: "Settings",
     };
     const titleElem = document.getElementById("headerPageTitle");
@@ -750,6 +752,7 @@ const App = {
       sessions: () => SessionsPage.load(...args),
       funnels: () => FunnelsPage.load(...args),
       revenue: () => RevenuePage.load(...args),
+      "ai-traffic": () => AiTrafficPage.load(...args),
       settings: () => SettingsPage.load(),
     };
     if (!loaders[page]) return;

@@ -25,6 +25,7 @@ $pages = [
     '' => ['Getting started', 'README.md'],
     'tracking' => ['Getting started', 'tracking/README.md'],
     'funnels' => ['Getting started', 'funnels/README.md'],
+    'ai-traffic' => ['Getting started', 'ai-traffic/README.md'],
     'privacy' => ['Getting started', 'privacy/README.md'],
     'operations' => ['Running Petitstats', 'operations/README.md'],
     'importing' => ['Running Petitstats', 'importing/README.md'],

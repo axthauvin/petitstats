@@ -39,6 +39,8 @@ final class PetitstatsImporterTest extends TestCase
         $this->assertSame(1, $result['custom_events']);
         $this->assertSame(2, $result['sessions']);
         $this->assertSame(1, $result['blocked']);
+        $this->assertSame(2, $result['ai_reads']);
+        $this->assertSame(1, (int) Connections::forSite('export_copy')->querySingle('SELECT COUNT(*) FROM ai_reads WHERE verified IS NULL'));
         $this->assertSame(1, $result['funnels']);
         $this->assertSame(1, $result['annotations']);
         $this->assertSame($this->events('export_source'), $this->events('export_copy'));
@@ -61,6 +63,7 @@ final class PetitstatsImporterTest extends TestCase
         $this->assertSame(0, $again['total_imported']);
         $this->assertSame(2, $again['duplicate_sessions']);
         $this->assertSame(0, $again['blocked']);
+        $this->assertSame(0, $again['ai_reads']);
         $this->assertSame(0, $again['funnels']);
         $this->assertSame(0, $again['annotations']);
         $this->assertSame(3, (int) Connections::forSite('twice_copy')->querySingle('SELECT COUNT(*) FROM user_activity'));
@@ -70,6 +73,7 @@ final class PetitstatsImporterTest extends TestCase
     {
         $this->seed('restore_me');
         SiteRegistry::update('restore_me', ['internal_ips' => ['192.0.2.7'], 'retention_days' => 500, 'allow_localhost' => true]);
+        SiteRegistry::serverKey('restore_me');
         $before = SiteRegistry::find('restore_me');
         $archive = $this->export(['restore_me'], 'archive');
         SiteRegistry::delete('restore_me');
@@ -79,7 +83,7 @@ final class PetitstatsImporterTest extends TestCase
         $this->assertSame(1, $result['created_sites']);
         $this->assertSame(3, $result['total_imported']);
         $after = SiteRegistry::find('restore_me');
-        foreach (['write_key', 'allowed_domains', 'internal_ips', 'retention_days', 'allow_localhost', 'created_at'] as $setting) {
+        foreach (['write_key', 'server_key', 'allowed_domains', 'internal_ips', 'retention_days', 'allow_localhost', 'created_at'] as $setting) {
             $this->assertSame($before[$setting], $after[$setting], $setting);
         }
     }
@@ -144,6 +148,7 @@ final class PetitstatsImporterTest extends TestCase
             $stmt->execute();
         }
         $db->exec("INSERT INTO bot_activity (reason, user_agent, ip_hash, timestamp) VALUES ('bot', 'curl/8', 'abc', '" . gmdate('Y-m-d H:i:s', $now - 60) . "')");
+        $db->exec("INSERT INTO ai_reads (agent, kind, path, verified, timestamp) VALUES ('chatgpt-user', 'answer', '/pricing', 1, '" . gmdate('Y-m-d H:i:s', $now - 60) . "'), ('meta-externalagent', 'crawl', '/', NULL, '" . gmdate('Y-m-d H:i:s', $now - 60) . "')");
         SavedFunnels::ensureTable($db);
         $db->exec("INSERT INTO funnels (name, kind, steps) VALUES ('Signup', 'funnel', '[{\"type\":\"pageview\",\"value\":\"/pricing\",\"label\":\"/pricing\"}]')");
         Annotations::save($db, null, '2026-11-03 09:30:00', 'linkedin', 'https://www.linkedin.com/posts/launch', 'Launch post');

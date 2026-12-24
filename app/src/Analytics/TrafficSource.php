@@ -45,6 +45,7 @@ final class TrafficSource
         'meta-ai' => ['name' => 'Meta AI', 'domain' => 'meta.ai', 'url' => 'https://www.meta.ai', 'category' => 'ai', 'hosts' => ['meta.ai']],
         'mistral' => ['name' => 'Mistral Le Chat', 'domain' => 'chat.mistral.ai', 'url' => 'https://chat.mistral.ai', 'category' => 'ai', 'hosts' => ['mistral.ai'], 'aliases' => ['lechat']],
         'deepseek' => ['name' => 'DeepSeek', 'domain' => 'deepseek.com', 'url' => 'https://chat.deepseek.com', 'category' => 'ai', 'hosts' => ['deepseek.com']],
+        'duck-ai' => ['name' => 'Duck.ai', 'domain' => 'duck.ai', 'url' => 'https://duck.ai', 'category' => 'ai', 'hosts' => ['duck.ai']],
         'poe' => ['name' => 'Poe', 'domain' => 'poe.com', 'url' => 'https://poe.com', 'category' => 'ai', 'hosts' => ['poe.com']],
         'huggingchat' => ['name' => 'HuggingChat', 'domain' => 'huggingface.co', 'url' => 'https://huggingface.co/chat', 'category' => 'ai', 'hosts' => ['huggingface.co'], 'aliases' => ['huggingface']],
         'qwen' => ['name' => 'Qwen', 'domain' => 'qwen.ai', 'url' => 'https://qwen.ai', 'category' => 'ai', 'hosts' => ['qwen.ai']],

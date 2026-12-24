@@ -31,6 +31,7 @@ use Petitstats\Http\View;
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/overview.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/acquisition.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/revenue.css') ?>">
+    <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/ai-traffic.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/site-setup.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/settings.css') ?>">
     <link rel="stylesheet" href="<?= Asset::url('/dashboard/src/assets/css/funnels.css') ?>">
@@ -108,7 +109,7 @@ use Petitstats\Http\View;
             <div class="demo-banner" role="note">
                 <?php if ($isEmbed): ?>
                 <nav class="demo-embed-tabs" aria-label="Demo sections">
-                    <?php foreach (['overview' => 'Overview', 'acquisition' => 'Acquisition', 'sessions' => 'Sessions', 'events' => 'Events', 'funnels' => 'Funnels', 'revenue' => 'Revenue'] as $page => $label): ?>
+                    <?php foreach (['overview' => 'Overview', 'acquisition' => 'Acquisition', 'sessions' => 'Sessions', 'events' => 'Events', 'funnels' => 'Funnels', 'revenue' => 'Revenue', 'ai-traffic' => 'AI traffic'] as $page => $label): ?>
                     <a href="#<?php echo $page; ?>" class="nav-item" data-page="<?php echo $page; ?>"><?php echo $label; ?></a>
                     <?php endforeach; ?>
                 </nav>
@@ -152,6 +153,7 @@ use Petitstats\Http\View;
                 <?php include View::path('dashboard/pages/sessions'); ?>
                 <?php include View::path('dashboard/pages/funnels'); ?>
                 <?php include View::path('dashboard/pages/revenue'); ?>
+                <?php include View::path('dashboard/pages/ai-traffic'); ?>
                 <?php include View::path('dashboard/pages/settings'); ?>
             </main>
             <p class="app-footnote">This product includes GeoLite2 data created by MaxMind, available from <a href="https://www.maxmind.com" target="_blank" rel="noopener noreferrer">https://www.maxmind.com</a></p>
@@ -185,6 +187,8 @@ use Petitstats\Http\View;
     <script src="<?= Asset::url('/dashboard/src/assets/js/sessions.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/funnels.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/revenue.js') ?>"></script>
+    <script src="<?= Asset::url('/dashboard/src/assets/js/ai-snippets.js') ?>"></script>
+    <script src="<?= Asset::url('/dashboard/src/assets/js/ai-traffic.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/changelog.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/settings.js') ?>"></script>
     <script src="<?= Asset::url('/dashboard/src/assets/js/clipboard.js') ?>"></script>

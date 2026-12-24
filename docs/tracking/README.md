@@ -71,6 +71,8 @@ Of course, those methods are not perfect and some robots can still be counted, w
 
 If you prefer to count every page load anyway, add `data-require-interaction="false"` to the snippet.
 
+AI assistants such as ChatGPT and Claude do not run the tracking script, so they are not in this list. The [AI traffic](../ai-traffic/README.md) page counts the pages they read.
+
 ### Removing a crawler afterwards
 
 If a crawler got through anyway, `bin/requalify-bots.php` moves its visits to the ignored ones. Give it the day and the profile the visits share, as shown on the **Sessions** page:
